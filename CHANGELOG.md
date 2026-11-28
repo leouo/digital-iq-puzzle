@@ -6,6 +6,13 @@ então é escrito para quem joga: frases curtas, em pt-BR, sem detalhes técnico
 Cada merge na `main` gera uma versão nova ([SemVer](https://semver.org/lang/pt-BR/)).
 As regras para manter este arquivo estão no [`AGENTS.md`](AGENTS.md), seção "Changelog e versões".
 
+## [0.3.0] - 2026-11-28
+
+### Melhorias
+
+- Configurações e histórico agora abrem em tela cheia, com mais espaço para o conteúdo.
+- No histórico, o tabuleiro concluído aparece ao lado do tempo e dos movimentos.
+
 ## [0.2.0] - 2026-11-28
 
 ### Novidades

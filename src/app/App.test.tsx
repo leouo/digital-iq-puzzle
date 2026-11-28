@@ -32,11 +32,13 @@ describe('<App />', () => {
     const { getByLabelText, getByRole, queryByRole } = render(<App />);
     fireEvent.click(getByLabelText('Configurações'));
     expect(getByRole('dialog', { name: 'Configurações' })).toBeTruthy();
+    expect(document.querySelector('main')?.hasAttribute('inert')).toBe(true);
     fireEvent.click(getByLabelText('Escuro'));
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(getByRole('heading', { name: /Novidades\s*Versão \d+\.\d+\.\d+/ })).toBeTruthy();
     fireEvent.click(getByLabelText('Fechar'));
     expect(queryByRole('dialog')).toBeNull();
+    expect(document.querySelector('main')?.hasAttribute('inert')).toBe(false);
   });
 
   it('abre o histórico vazio', () => {

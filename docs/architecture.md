@@ -27,26 +27,26 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 
 ### Módulos
 
-| Módulo                          | Conteúdo                                                               |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| `core/board.ts`                 | Dimensões e seções do tabuleiro                                        |
-| `core/pieces.ts`                | Formas das peças, orientações (girar/espelhar), comparação de formas   |
-| `core/layout.ts`                | Peças posicionadas (`Placement`) e layouts em texto                    |
-| `core/solver.ts`                | Solver de encaixe exato e lista de posições possíveis de cada peça     |
-| `core/random.ts`                | Gerador com semente, embaralhamento e início aleatório (`randomStart`) |
-| `core/history.ts`               | Formato de uma partida concluída e formatação de tempo                 |
-| `core/changelog.ts`             | Leitura do `CHANGELOG.md` para a tela de novidades                     |
-| `ui/Board.tsx`, `ui/palette.ts` | Tabuleiro em SVG e cores das peças                                     |
-| `ui/Controls.tsx`               | Coluna de botões à direita do tabuleiro                                |
-| `ui/Panel.tsx`                  | Painel lateral modal (base de configurações e histórico)               |
-| `ui/SettingsPanel.tsx`          | Peça do aleatório, tema e novidades                                    |
-| `ui/HistoryPanel.tsx`           | Lista de partidas concluídas e detalhe com miniatura do tabuleiro      |
-| `ui/RotateHint.tsx`             | Aviso para girar o celular                                             |
-| `app/App.tsx`                   | Estado da tela (peças no tabuleiro, painel aberto, configurações)      |
-| `app/storage.ts`                | Único acesso ao `localStorage`, com versão e leitura tolerante         |
-| `app/settings.ts`               | Configurações persistidas e aplicação do tema                          |
-| `app/history.ts`                | Histórico de partidas persistido                                       |
-| `app/blockBrowserGestures.ts`   | Bloqueio de gestos do navegador                                        |
+| Módulo                          | Conteúdo                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `core/board.ts`                 | Dimensões e seções do tabuleiro                                             |
+| `core/pieces.ts`                | Formas das peças, orientações (girar/espelhar), comparação de formas        |
+| `core/layout.ts`                | Peças posicionadas (`Placement`) e layouts em texto                         |
+| `core/solver.ts`                | Solver de encaixe exato e lista de posições possíveis de cada peça          |
+| `core/random.ts`                | Gerador com semente, embaralhamento e início aleatório (`randomStart`)      |
+| `core/history.ts`               | Formato de uma partida concluída e formatação de tempo                      |
+| `core/changelog.ts`             | Leitura do `CHANGELOG.md` para a tela de novidades                          |
+| `ui/Board.tsx`, `ui/palette.ts` | Tabuleiro em SVG e cores das peças                                          |
+| `ui/Controls.tsx`               | Coluna de botões à direita do tabuleiro                                     |
+| `ui/Modal.tsx`                  | Tela modal em tela cheia (base de configurações, histórico e futuras telas) |
+| `ui/SettingsPanel.tsx`          | Peça do aleatório, tema e novidades                                         |
+| `ui/HistoryPanel.tsx`           | Lista de partidas concluídas e detalhe com miniatura do tabuleiro           |
+| `ui/RotateHint.tsx`             | Aviso para girar o celular                                                  |
+| `app/App.tsx`                   | Estado da tela (peças no tabuleiro, tela aberta, configurações)             |
+| `app/storage.ts`                | Único acesso ao `localStorage`, com versão e leitura tolerante              |
+| `app/settings.ts`               | Configurações persistidas e aplicação do tema                               |
+| `app/history.ts`                | Histórico de partidas persistido                                            |
+| `app/blockBrowserGestures.ts`   | Bloqueio de gestos do navegador                                             |
 
 ## Layout da tela
 
@@ -55,7 +55,12 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 - O tabuleiro ocupa o maior tamanho que cabe: na largura, descontando controles (`--control-size`),
   espaço (`--gap`) e margens; na altura, descontando as margens. Em celular deitado, margens e
   botões ficam menores.
-- Configurações e histórico abrem num painel lateral pela direita, do lado dos controles.
+- Configurações, histórico e qualquer tela nova abrem num **modal em tela cheia** (`ui/Modal.tsx`):
+  cabeçalho com título e botão ×, conteúdo rolável com largura máxima de 40rem, centralizado.
+  Fecha com × ou Esc, e o foco volta para o botão que abriu.
+- Enquanto um modal está aberto, o `<main>` do jogo recebe `inert`: nada por trás dele recebe foco
+  ou é lido por leitores de tela. Novas telas devem seguir o mesmo padrão: um valor a mais em
+  `OpenScreen` (`App.tsx`) renderizado dentro de `<Modal>`.
 
 ## Temas
 

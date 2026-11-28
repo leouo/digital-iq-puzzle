@@ -1,7 +1,7 @@
 {
   "name": "digital-iq-puzzle",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Jogo de quebra-cabeça lógico de encaixe de peças, como PWA instalável.",
   "type": "module",
   "license": "MIT",
