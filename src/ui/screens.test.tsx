@@ -4,7 +4,7 @@ import type { HistoryEntry } from '../core/history';
 import { EXAMPLE_SOLUTION } from '../core/layout';
 import { Controls } from './Controls';
 import { HistoryPanel } from './HistoryPanel';
-import { Panel } from './Panel';
+import { Modal } from './Modal';
 import { SettingsPanel } from './SettingsPanel';
 
 describe('<Controls />', () => {
@@ -26,21 +26,21 @@ describe('<Controls />', () => {
   });
 });
 
-describe('<Panel />', () => {
-  it('é um diálogo com título e fecha com Esc, com o botão × e tocando fora', () => {
+describe('<Modal />', () => {
+  it('é um diálogo em tela cheia com título, focado ao abrir, que fecha com Esc e com o ×', () => {
     const onClose = vi.fn();
-    const { getByRole, getByLabelText, container } = render(
-      <Panel title="Teste" onClose={onClose}>
+    const { getByRole, getByLabelText } = render(
+      <Modal title="Teste" onClose={onClose}>
         conteúdo
-      </Panel>,
+      </Modal>,
     );
-    expect(getByRole('dialog').getAttribute('aria-modal')).toBe('true');
-    expect(document.activeElement).toBe(getByRole('dialog'));
+    const dialog = getByRole('dialog', { name: 'Teste' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.classList.contains('modal')).toBe(true);
+    expect(document.activeElement).toBe(dialog);
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(getByLabelText('Fechar'));
-    const backdrop = container.querySelector('.panel-backdrop');
-    if (backdrop) fireEvent.click(backdrop);
-    expect(onClose).toHaveBeenCalledTimes(3);
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });
 
