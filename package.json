@@ -1,0 +1,46 @@
+{
+  "name": "digital-iq-puzzle",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Jogo de quebra-cabeça lógico de encaixe de peças, como PWA instalável.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Leonardo",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/leouo/digital-iq-puzzle.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "icons": "pwa-assets-generator"
+  },
+  "dependencies": {
+    "preact": "^11.2.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@preact/preset-vite": "^2.10.6",
+    "@testing-library/preact": "^3.2.6",
+    "@types/node": "^26.6.11",
+    "@vite-pwa/assets-generator": "^2.0.0",
+    "jsdom": "^31.0.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-window": "^7.4.1"
+  },
+  "packageManager": "pnpm@12.4.2"
+}
