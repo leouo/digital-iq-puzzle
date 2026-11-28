@@ -8,21 +8,36 @@ import { Modal } from './Modal';
 import { SettingsPanel } from './SettingsPanel';
 
 describe('<Controls />', () => {
-  it('dispara as ações e desabilita "esvaziar" com o tabuleiro vazio', () => {
-    const handlers = {
-      onClear: vi.fn(),
-      onRandom: vi.fn(),
-      onHistory: vi.fn(),
-      onSettings: vi.fn(),
-    };
-    const { getByLabelText } = render(<Controls canClear={false} {...handlers} />);
-    expect((getByLabelText('Esvaziar tabuleiro') as HTMLButtonElement).disabled).toBe(true);
+  const handlers = () => ({
+    onRotate: vi.fn(),
+    onFlip: vi.fn(),
+    onClear: vi.fn(),
+    onRandom: vi.fn(),
+    onHistory: vi.fn(),
+    onSettings: vi.fn(),
+  });
+
+  it('dispara as ações e desabilita o que não se aplica', () => {
+    const h = handlers();
+    const { getByLabelText } = render(<Controls canClear={false} canTransform={false} {...h} />);
+    for (const label of ['Esvaziar tabuleiro', 'Girar peça', 'Espelhar peça']) {
+      expect((getByLabelText(label) as HTMLButtonElement).disabled).toBe(true);
+    }
     fireEvent.click(getByLabelText('Peça aleatória'));
     fireEvent.click(getByLabelText('Histórico'));
     fireEvent.click(getByLabelText('Configurações'));
-    expect(handlers.onRandom).toHaveBeenCalledOnce();
-    expect(handlers.onHistory).toHaveBeenCalledOnce();
-    expect(handlers.onSettings).toHaveBeenCalledOnce();
+    expect(h.onRandom).toHaveBeenCalledOnce();
+    expect(h.onHistory).toHaveBeenCalledOnce();
+    expect(h.onSettings).toHaveBeenCalledOnce();
+  });
+
+  it('gira e espelha quando há peça selecionada', () => {
+    const h = handlers();
+    const { getByLabelText } = render(<Controls canClear canTransform {...h} />);
+    fireEvent.click(getByLabelText('Girar peça'));
+    fireEvent.click(getByLabelText('Espelhar peça'));
+    expect(h.onRotate).toHaveBeenCalledOnce();
+    expect(h.onFlip).toHaveBeenCalledOnce();
   });
 });
 

@@ -11,8 +11,9 @@ beforeEach(() => {
 describe('<App />', () => {
   it('abre vazio, coloca uma peça com o aleatório e esvazia', () => {
     const { container, getByLabelText } = render(<App />);
-    const pieces = () => container.querySelectorAll('main .piece');
+    const pieces = () => container.querySelectorAll('.board .piece');
     expect(pieces()).toHaveLength(0);
+    expect(container.querySelectorAll('.tray .piece')).toHaveLength(12);
 
     fireEvent.click(getByLabelText('Peça aleatória'));
     expect(pieces()).toHaveLength(1);
@@ -25,7 +26,7 @@ describe('<App />', () => {
     saveSettings({ theme: 'system', randomPiece: 'purple' });
     const { container, getByLabelText } = render(<App />);
     fireEvent.click(getByLabelText('Peça aleatória'));
-    expect(container.querySelector('main .piece')?.getAttribute('data-piece')).toBe('purple');
+    expect(container.querySelector('.board .piece')?.getAttribute('data-piece')).toBe('purple');
   });
 
   it('abre as configurações, aplica o tema e mostra a versão do changelog', () => {

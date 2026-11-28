@@ -109,10 +109,42 @@ input {
   color: var(--muted);
 }
 
-/* ───────────── Layout: tabuleiro + coluna de controles ─────────────
- * O conjunto fica centralizado, então o tabuleiro fica levemente à esquerda.
+/* ───────────── Layout: coluna de peças + tabuleiro + coluna de controles ─────────────
+ * O conjunto fica centralizado. A coluna de peças tem largura fixa (não muda durante a partida),
+ * e o tabuleiro ocupa o resto do espaço livre.
  */
 .app {
+  /* Espaço livre, descontadas as margens e as áreas seguras do aparelho. */
+  --avail-w: calc(
+    100vw -
+    max(var(--pad), env(safe-area-inset-left)) -
+    max(var(--pad), env(safe-area-inset-right)) -
+    var(--control-size) -
+    var(--gap)
+  );
+  --avail-h: calc(
+    100dvh -
+    max(var(--pad), env(safe-area-inset-top)) -
+    max(var(--pad), env(safe-area-inset-bottom))
+  );
+  /*
+   * Célula das peças na coluna: a coluna mais alta (--tray-height-cells, definida pelo
+   * GameArea) cabe na altura livre com 1,5 célula de folga, e no máximo 2.25rem por célula.
+   */
+  --tray-cell: min(calc(var(--avail-h) / (var(--tray-height-cells, 21) + 1.5)), 2.25rem);
+  --tray-gap: calc(var(--tray-cell) * 0.6);
+  /* Duas colunas de peças, cada uma com --tray-slot-cols células de largura. */
+  --tray-w: calc(var(--tray-cell) * var(--tray-slot-cols, 3) * 2 + var(--tray-gap));
+  /* Tabuleiro: cabe no que sobra da largura e na altura livre. Proporção do viewBox: 116 × 56. */
+  --board-w: min(
+    calc(var(--avail-w) - var(--tray-w) - var(--gap)),
+    calc(var(--avail-h) * 116 / 56),
+    72rem
+  );
+  /* Uma célula do tabuleiro em px. */
+  --cell-px: calc(var(--board-w) / 11.6);
+
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -122,34 +154,19 @@ input {
     max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
 }
 
+.play {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+
 .board {
   display: block;
   flex: none;
-  /*
-   * O maior tamanho que cabe na largura livre (descontados controles e margens) e na altura
-   * livre (descontadas as margens). Proporção do viewBox: 116 × 56. No desktop, até 72rem.
-   */
-  width: min(
-    calc(
-      100vw -
-      max(var(--pad), env(safe-area-inset-left)) -
-      max(var(--pad), env(safe-area-inset-right)) -
-      var(--control-size) -
-      var(--gap)
-    ),
-    calc(
-      (
-        100dvh -
-        max(var(--pad), env(safe-area-inset-top)) -
-        max(var(--pad), env(safe-area-inset-bottom))
-      ) *
-      116 / 56
-    ),
-    72rem
-  );
+  width: var(--board-w);
   height: auto;
   filter: drop-shadow(0 0.5rem 1.25rem rgb(0 0 0 / 0.6));
-  /* Gestos sobre o tabuleiro ficam todos com o jogo (base para arrastar peças). */
+  /* Gestos sobre o tabuleiro ficam todos com o jogo (arrastar peças). */
   touch-action: none;
 }
 
@@ -164,6 +181,102 @@ input {
   stroke-width: 0.35;
 }
 
+/* Buracos onde a peça arrastada cairia: claros se cabe, vermelhos se não cabe. */
+.board__preview {
+  pointer-events: none;
+}
+
+.board__preview--valid {
+  fill: rgb(255 255 255 / 0.24);
+}
+
+.board__preview--invalid {
+  fill: rgb(239 68 68 / 0.45);
+}
+
+/* ───────────── Peças ───────────── */
+.shared-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.piece {
+  cursor: grab;
+}
+
+.piece--locked {
+  cursor: default;
+}
+
+/* Peça selecionada (a última tocada): contorno claro nas bolas. */
+.piece--selected .piece__ball {
+  stroke: rgb(255 255 255 / 0.9);
+  stroke-width: 0.7;
+}
+
+/* Peça fixa (inicial do desafio): pino discreto no centro de cada bola. */
+.piece__pin {
+  fill: rgb(0 0 0 / 0.28);
+}
+
+.piece--shake {
+  animation: shake 0.35s ease-in-out;
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-1.2px);
+  }
+  40%,
+  80% {
+    transform: translateX(1.2px);
+  }
+}
+
+/* Peça que acompanha o dedo durante o arrasto, no tamanho do tabuleiro. */
+.floating-piece {
+  position: fixed;
+  z-index: 5;
+  pointer-events: none;
+  overflow: visible;
+  filter: drop-shadow(0 0.5rem 0.75rem rgb(0 0 0 / 0.55));
+}
+
+/* ───────────── Coluna de peças (fora do tabuleiro) ─────────────
+ * Duas colunas fixas à esquerda do tabuleiro, com as peças em pé.
+ */
+.tray {
+  display: flex;
+  gap: var(--tray-gap);
+  width: var(--tray-w);
+  height: var(--avail-h);
+  touch-action: none;
+}
+
+.tray__column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--tray-cell) * 0.5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tray__slot {
+  display: flex;
+}
+
+.tray__piece {
+  display: block;
+  overflow: visible;
+}
+
 /* Miniatura (histórico): ocupa a largura disponível no modal. */
 .board.board--mini {
   width: 100%;
@@ -175,6 +288,13 @@ input {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+.controls__divider {
+  width: 60%;
+  margin: 0.125rem auto;
+  border: 0;
+  border-top: 1px solid var(--border);
 }
 
 .control,
@@ -215,6 +335,59 @@ input {
 
 .control:active:not(:disabled) {
   transform: scale(0.94);
+}
+
+/* ───────────── Aviso de tabuleiro completo ─────────────
+ * Pílula na parte de baixo da tela, por cima do jogo, deixando o tabuleiro montado à vista.
+ */
+.completion {
+  position: absolute;
+  bottom: max(var(--pad), env(safe-area-inset-bottom));
+  left: calc(50% - (var(--control-size) + var(--gap)) / 2);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.625rem 0.75rem 0.625rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.35);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  animation: modal-in 0.25s ease-out;
+}
+
+.completion__title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.completion__stats {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.completion__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pill-button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-hover);
+  cursor: pointer;
+}
+
+.pill-button--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
 }
 
 /* ───────────── Tela modal em tela cheia (configurações, histórico) ───────────── */
@@ -541,7 +714,7 @@ input {
   }
 
   .controls {
-    gap: 0.5rem;
+    gap: 0.4rem;
   }
 }
 
@@ -551,7 +724,9 @@ input {
     transform: rotate(-90deg);
   }
 
-  .modal {
+  .modal,
+  .completion,
+  .piece--shake {
     animation: none;
   }
 }

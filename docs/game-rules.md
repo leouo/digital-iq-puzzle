@@ -3,7 +3,7 @@
 > **Fonte de verdade para:** regras, peças, tabuleiro, desafios, interações do jogador e visual de referência.
 > **Atualize quando:** mudar qualquer coisa em `src/core/` que altere o comportamento do jogo, cores ou visual em `src/ui/palette.ts` / `src/ui/Board.tsx`, ou gestos/controles em `src/ui/`.
 
-> Rascunho: tabuleiro, peças e controles estão definidos. Mover peças ainda será especificado.
+> Tabuleiro, peças, controles e interações estão definidos. Desafios com dificuldade e dicas ainda serão especificados.
 
 ## Conceito
 
@@ -63,17 +63,51 @@ JJKKKKIIILL
 ## Interface
 
 - Jogado sempre na horizontal. Com o celular em pé, aparece o aviso para girar o aparelho.
-- O tabuleiro abre vazio e ocupa o maior tamanho que cabe, com uma coluna de controles à direita
-  (sem título visível).
+- O tabuleiro ocupa o maior tamanho que cabe, com a coluna de controles à direita (sem título visível).
+- As peças fora do tabuleiro ficam na **coluna de peças**, à esquerda do tabuleiro: em miniatura,
+  em pé, divididas em 2 colunas.
+  - Cada peça tem um lugar fixo na coluna. Quando vai para o tabuleiro, o lugar dela fica vazio, e as
+    outras não mudam de posição; se voltar, ela reaparece no mesmo lugar.
+  - Uma peça girada que fique mais larga que a coluna aparece reduzida, para caber.
+  - A largura da coluna não muda durante a partida, então o tabuleiro também não muda de tamanho.
+
+### Mover peças
+
+| Gesto                                   | Efeito                                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Arrastar da coluna para o tabuleiro     | A peça cresce até o tamanho do tabuleiro e segue o dedo, flutuando um pouco acima dele.   |
+| Durante o arrasto                       | Os buracos onde ela cairia acendem: claros se cabe, vermelhos se não cabe.                |
+| Soltar onde cabe                        | A peça encaixa na posição mais próxima da grade (vibração curta no Android).              |
+| Soltar onde não cabe, sobre o tabuleiro | Nada muda: a peça volta para onde estava.                                                 |
+| Arrastar uma peça do tabuleiro          | Move a peça; soltar fora do tabuleiro a devolve para a coluna de peças.                   |
+| Tocar numa peça (sem arrastar)          | Seleciona e gira 90° no sentido horário. No tabuleiro, se não houver espaço, ela "treme". |
+| Botões Girar / Espelhar                 | Giram ou espelham a peça selecionada (a última tocada ou movida).                         |
+
+- A peça selecionada tem contorno claro. Girar no tabuleiro mantém o centro da peça e, se não couber,
+  tenta posições vizinhas.
+- A **peça inicial** (do botão aleatório) fica fixa: não move, não gira e não espelha. Ela tem um pino
+  discreto no centro de cada bola e "treme" ao ser tocada.
+- O toque sem arrastar não usa duplo toque, para o giro ser instantâneo.
+
+### Movimentos, tempo e conclusão
+
+- **Movimento:** soltar uma peça numa posição nova do tabuleiro, ou girar/espelhar uma peça que já
+  está nele. Girar na coluna de peças e devolver para ela não contam.
+- **Tempo:** começa no primeiro movimento da partida.
+- Quando as 12 peças estão no tabuleiro, a partida termina: aparece "Tabuleiro completo!" com o tempo
+  e os movimentos (numa pílula embaixo, sem cobrir o tabuleiro), e o resultado vai para o histórico.
+  As peças não podem mais ser movidas até começar outra partida.
 
 ### Controles (de cima para baixo)
 
-| Botão          | O que faz                                                                                      |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| Esvaziar       | Remove todas as peças do tabuleiro. Fica desabilitado com o tabuleiro vazio.                   |
-| Peça aleatória | Começa uma partida: esvazia o tabuleiro e coloca uma peça numa posição e orientação sorteadas. |
-| Histórico      | Abre a lista de tabuleiros concluídos.                                                         |
-| Configurações  | Abre as configurações e as novidades da versão.                                                |
+| Botão          | O que faz                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| Girar peça     | Gira 90° a peça selecionada. Desabilitado sem seleção ou com a peça fixa selecionada.    |
+| Espelhar peça  | Espelha a peça selecionada. Mesmas condições do botão Girar.                             |
+| Esvaziar       | Nova partida livre: todas as peças voltam para a coluna, inclusive a fixa.               |
+| Peça aleatória | Nova partida: tudo volta para a coluna e uma peça fixa é colocada numa posição sorteada. |
+| Histórico      | Abre a lista de tabuleiros concluídos.                                                   |
+| Configurações  | Abre as configurações e as novidades da versão.                                          |
 
 ### Peça aleatória
 
@@ -92,13 +126,12 @@ JJKKKKIIILL
 
 - Lista as partidas concluídas, da mais recente para a mais antiga: data, tempo e movimentos.
 - Ao tocar numa, mostra o tabuleiro final em miniatura, a data, o tempo e os movimentos.
-- Ainda não há registros: a conclusão de partidas será gravada quando for possível mover as peças.
-  Cada registro guarda `completedAt`, `durationMs`, `moves` e o layout final (`core/history.ts`).
+- Cada tabuleiro completo é gravado automaticamente, com `completedAt`, `durationMs`, `moves` e o
+  layout final (`core/history.ts`).
 
 ## A definir
 
 - [ ] Formato e dificuldade dos desafios
-- [ ] Contagem de tempo e movimentos durante a partida
-- [ ] Interações: arrastar, girar, espelhar
-- [ ] Área de peças fora do tabuleiro
+- [ ] Mostrar tempo e movimentos durante a partida
+- [ ] Interação por teclado (acessibilidade)
 - [ ] Progresso, dicas e pontuação

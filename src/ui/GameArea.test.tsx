@@ -1,0 +1,140 @@
+import { fireEvent, render } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type GameState, newGame, placePiece } from '../core/game';
+import { GameArea } from './GameArea';
+
+/*
+ * O jsdom não calcula layout, então simulamos as medidas na tela:
+ * - tabuleiro com 1160 × 560 px (escala 10): célula de 100 px, grade começando em (30, 30);
+ * - cada peça da bandeja com 40 px por célula, a partir de (0, 700).
+ */
+function mockLayout() {
+  return vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: Element,
+  ) {
+    if (this.classList.contains('board')) {
+      return { left: 0, top: 0, width: 1160, height: 560, right: 1160, bottom: 560 } as DOMRect;
+    }
+    if (this.classList.contains('tray__piece')) {
+      const [, , w = '0', h = '0'] = (this.getAttribute('viewBox') ?? '').split(' ');
+      const width = (Number(w) / 10) * 40;
+      const height = (Number(h) / 10) * 40;
+      return { left: 0, top: 700, width, height, right: width, bottom: 700 + height } as DOMRect;
+    }
+    return { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 } as DOMRect;
+  });
+}
+
+const pointer = (x: number, y: number) => ({
+  pointerId: 1,
+  pointerType: 'mouse',
+  button: 0,
+  clientX: x,
+  clientY: y,
+});
+
+function setup(game: GameState = newGame()) {
+  const handlers = {
+    onPlace: vi.fn(),
+    onRemove: vi.fn(),
+    onTap: vi.fn(),
+  };
+  const utils = render(<GameArea game={game} selected={null} shake={null} {...handlers} />);
+  const trayPiece = (id: string) =>
+    utils.container.querySelector(`.tray [data-piece="${id}"]`) as Element;
+  const boardPiece = (id: string) =>
+    utils.container.querySelector(`.board [data-piece="${id}"]`) as Element;
+  return { ...utils, ...handlers, trayPiece, boardPiece };
+}
+
+let restore: { mockRestore: () => void };
+beforeEach(() => {
+  restore = mockLayout();
+});
+afterEach(() => restore.mockRestore());
+
+describe('<GameArea />', () => {
+  it('mostra as 12 peças na bandeja quando o tabuleiro está vazio', () => {
+    const { container } = setup();
+    expect(container.querySelectorAll('.tray .piece')).toHaveLength(12);
+    expect(container.querySelectorAll('.board .piece')).toHaveLength(0);
+  });
+
+  it('arrasta uma peça da bandeja e solta no tabuleiro', () => {
+    const { trayPiece, onPlace, container } = setup();
+    // Quadrado laranja (2 × 2): pega no centro da primeira célula.
+    fireEvent.pointerDown(trayPiece('orange'), pointer(20, 720));
+    // Leva o ponto pego até o centro da célula (0, 0) do tabuleiro.
+    fireEvent.pointerMove(window, pointer(80, 80));
+    expect(container.querySelector('.floating-piece')).not.toBeNull();
+    expect(container.querySelectorAll('.board__preview--valid')).toHaveLength(4);
+    fireEvent.pointerUp(window, pointer(80, 80));
+    expect(onPlace).toHaveBeenCalledWith('orange', { orientation: 0, row: 0, col: 0 });
+    expect(container.querySelector('.floating-piece')).toBeNull();
+  });
+
+  it('não coloca onde não cabe', () => {
+    const game = placePiece(newGame(), 'lime', { orientation: 0, row: 0, col: 0 }, 0);
+    const { trayPiece, onPlace, container } = setup(game);
+    fireEvent.pointerDown(trayPiece('orange'), pointer(20, 720));
+    fireEvent.pointerMove(window, pointer(80, 80));
+    expect(container.querySelectorAll('.board__preview--invalid')).toHaveLength(4);
+    fireEvent.pointerUp(window, pointer(80, 80));
+    expect(onPlace).not.toHaveBeenCalled();
+  });
+
+  it('tocar sem arrastar gira (onTap)', () => {
+    const { trayPiece, onTap, onPlace } = setup();
+    fireEvent.pointerDown(trayPiece('lime'), pointer(20, 720));
+    fireEvent.pointerUp(window, pointer(22, 721));
+    expect(onTap).toHaveBeenCalledWith('lime');
+    expect(onPlace).not.toHaveBeenCalled();
+  });
+
+  it('arrastar uma peça do tabuleiro para fora a devolve para a bandeja', () => {
+    const game = placePiece(newGame(), 'orange', { orientation: 0, row: 0, col: 0 }, 0);
+    const { boardPiece, onRemove } = setup(game);
+    fireEvent.pointerDown(boardPiece('orange'), pointer(80, 80));
+    fireEvent.pointerMove(window, pointer(80, 1500));
+    fireEvent.pointerUp(window, pointer(80, 1500));
+    expect(onRemove).toHaveBeenCalledWith('orange');
+  });
+
+  it('a peça travada não pode ser arrastada', () => {
+    const start = {
+      piece: 'orange' as const,
+      cells: [
+        { row: 0, col: 0 },
+        { row: 0, col: 1 },
+        { row: 1, col: 0 },
+        { row: 1, col: 1 },
+      ],
+    };
+    const { boardPiece, onPlace, onRemove, onTap, container } = setup(newGame(start));
+    fireEvent.pointerDown(boardPiece('orange'), pointer(80, 80));
+    fireEvent.pointerMove(window, pointer(500, 300));
+    fireEvent.pointerUp(window, pointer(500, 300));
+    expect(container.querySelector('.floating-piece')).toBeNull();
+    expect(onPlace).not.toHaveBeenCalled();
+    expect(onRemove).not.toHaveBeenCalled();
+    expect(onTap).not.toHaveBeenCalled();
+    expect(boardPiece('orange').classList.contains('piece--locked')).toBe(true);
+  });
+
+  it('distribui as peças em 2 colunas, à esquerda do tabuleiro', () => {
+    const { container } = setup();
+    const play = container.querySelector('.play');
+    expect(play?.firstElementChild?.classList.contains('tray')).toBe(true);
+    const columns = container.querySelectorAll('.tray__column');
+    expect(columns).toHaveLength(2);
+    const counts = [...columns].map((c) => c.querySelectorAll('.piece').length);
+    expect((counts[0] ?? 0) + (counts[1] ?? 0)).toBe(12);
+  });
+
+  it('peça colocada deixa o lugar dela reservado na coluna', () => {
+    const game = placePiece(newGame(), 'orange', { orientation: 0, row: 0, col: 0 }, 0);
+    const { container } = setup(game);
+    expect(container.querySelectorAll('.tray .piece')).toHaveLength(11);
+    expect(container.querySelectorAll('.tray__slot--empty')).toHaveLength(1);
+  });
+});
