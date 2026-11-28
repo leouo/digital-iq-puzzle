@@ -17,17 +17,20 @@ function ControlButton({
   label,
   onClick,
   disabled = false,
+  primary = false,
   children,
 }: {
   label: string;
   onClick: () => void;
   disabled?: boolean;
+  /** Botão essencial (girar/espelhar), com as cores invertidas. */
+  primary?: boolean;
   children: ComponentChildren;
 }) {
   return (
     <button
       type="button"
-      class="control"
+      class={primary ? 'control control--primary' : 'control'}
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
@@ -39,8 +42,8 @@ function ControlButton({
 }
 
 /**
- * Coluna de botões à direita do tabuleiro: girar e espelhar a peça selecionada (a última tocada)
- * e as ações gerais.
+ * Coluna de botões à direita do tabuleiro: as ações gerais em cima e, embaixo, separados e com as
+ * cores invertidas, girar e espelhar a peça selecionada (a última tocada).
  */
 export function Controls({
   canClear,
@@ -54,13 +57,6 @@ export function Controls({
 }: ControlsProps) {
   return (
     <nav class="controls" aria-label="Controles">
-      <ControlButton label="Girar peça" onClick={onRotate} disabled={!canTransform}>
-        <RotateIcon />
-      </ControlButton>
-      <ControlButton label="Espelhar peça" onClick={onFlip} disabled={!canTransform}>
-        <FlipIcon />
-      </ControlButton>
-      <hr class="controls__divider" />
       <ControlButton label="Esvaziar tabuleiro" onClick={onClear} disabled={!canClear}>
         <TrashIcon />
       </ControlButton>
@@ -72,6 +68,13 @@ export function Controls({
       </ControlButton>
       <ControlButton label="Configurações" onClick={onSettings}>
         <SettingsIcon />
+      </ControlButton>
+      <hr class="controls__divider" />
+      <ControlButton label="Girar peça" onClick={onRotate} disabled={!canTransform} primary>
+        <RotateIcon />
+      </ControlButton>
+      <ControlButton label="Espelhar peça" onClick={onFlip} disabled={!canTransform} primary>
+        <FlipIcon />
       </ControlButton>
     </nav>
   );
