@@ -106,12 +106,16 @@ JJKKKKIIILL
 
 | Botão          | O que faz                                                                                |
 | -------------- | ---------------------------------------------------------------------------------------- |
-| Girar peça     | Gira 90° a peça selecionada. Desabilitado sem seleção ou com a peça fixa selecionada.    |
-| Espelhar peça  | Espelha a peça selecionada. Mesmas condições do botão Girar.                             |
 | Esvaziar       | Nova partida livre: todas as peças voltam para a coluna, inclusive a fixa.               |
 | Peça aleatória | Nova partida: tudo volta para a coluna e uma peça fixa é colocada numa posição sorteada. |
 | Histórico      | Abre a lista de tabuleiros concluídos.                                                   |
 | Configurações  | Abre as configurações e as novidades da versão.                                          |
+| Girar peça     | Gira 90° a peça selecionada. Desabilitado sem seleção ou com a peça fixa selecionada.    |
+| Espelhar peça  | Espelha a peça selecionada. Mesmas condições do botão Girar.                             |
+
+Girar e espelhar ficam por último, separados por um traço e com as cores invertidas (fundo claro no
+tema escuro e vice-versa), por serem os controles usados o tempo todo. Os ícones mostram uma peça em L
+fazendo o movimento.
 
 ### Peça aleatória
 

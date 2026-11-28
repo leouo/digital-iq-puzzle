@@ -11,7 +11,7 @@ function Svg({ size = 24, children }: IconProps & { children: preact.ComponentCh
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width={1.8}
+      stroke-width={1.3}
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
@@ -60,21 +60,25 @@ export function SettingsIcon(props: IconProps) {
   );
 }
 
+/** Peça em L com uma seta de 90° no sentido horário (o mesmo sentido do giro). */
 export function RotateIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
-      <path d="M19.5 4.5v4h-4" />
+      <path d="M5 9h3.5v7H12v3.5H5z" />
+      <path d="M9 4.5a10.5 10.5 0 0 1 10.5 10.5" />
+      <path d="M17 12.5l2.5 2.5 2.5-2.5" />
     </Svg>
   );
 }
 
+/** Peça em L e seu reflexo dos dois lados de um eixo, com seta dupla por cima. */
 export function FlipIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path d="M12 3.5v17" stroke-dasharray="2 2.2" />
-      <path d="M9 7 4 17h5V7z" />
-      <path d="M15 7l5 10h-5V7z" />
+      <path d="M12 9v12" stroke-dasharray="1.8 2.4" />
+      <path d="M3 11h3v6h3v3H3z" />
+      <path d="M21 11h-3v6h-3v3h6z" />
+      <path d="M7 4.5h10M8.8 2.7 7 4.5l1.8 1.8M15.2 2.7 17 4.5l-1.8 1.8" />
     </Svg>
   );
 }

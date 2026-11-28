@@ -43,7 +43,7 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 | `ui/GameArea.tsx`               | Coluna de peças + tabuleiro, com arrastar e soltar (Pointer Events)              |
 | `ui/Tray.tsx`                   | Coluna de peças: distribuição fixa em 2 colunas e lugares reservados             |
 | `ui/CompletionCard.tsx`         | Aviso de tabuleiro completo                                                      |
-| `ui/Controls.tsx`               | Coluna de botões: girar/espelhar a peça selecionada e ações gerais               |
+| `ui/Controls.tsx`               | Coluna de botões: ações gerais e, por último, girar/espelhar a peça selecionada  |
 | `ui/Modal.tsx`                  | Tela modal em tela cheia (base de configurações, histórico e futuras telas)      |
 | `ui/SettingsPanel.tsx`          | Peça do aleatório, tema e novidades                                              |
 | `ui/HistoryPanel.tsx`           | Lista de partidas concluídas e detalhe com miniatura do tabuleiro                |

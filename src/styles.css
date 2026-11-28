@@ -337,6 +337,19 @@ input {
   color: var(--fg);
 }
 
+/* Girar e espelhar: cores invertidas para destacar os controles essenciais. */
+.control--primary {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.control--primary:hover:not(:disabled) {
+  border-color: var(--muted);
+  background: var(--muted);
+  color: var(--bg);
+}
+
 .control:active:not(:disabled) {
   transform: scale(0.94);
 }

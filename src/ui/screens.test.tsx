@@ -31,6 +31,24 @@ describe('<Controls />', () => {
     expect(h.onSettings).toHaveBeenCalledOnce();
   });
 
+  it('mostra girar e espelhar por último, destacados', () => {
+    const { getAllByRole } = render(<Controls canClear canTransform {...handlers()} />);
+    const buttons = getAllByRole('button');
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Esvaziar tabuleiro',
+      'Peça aleatória',
+      'Histórico',
+      'Configurações',
+      'Girar peça',
+      'Espelhar peça',
+    ]);
+    const primary = buttons.filter((b) => b.classList.contains('control--primary'));
+    expect(primary.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Girar peça',
+      'Espelhar peça',
+    ]);
+  });
+
   it('gira e espelha quando há peça selecionada', () => {
     const h = handlers();
     const { getByLabelText } = render(<Controls canClear canTransform {...h} />);
