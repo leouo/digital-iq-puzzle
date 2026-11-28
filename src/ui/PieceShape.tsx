@@ -25,19 +25,24 @@ export function SharedDefs() {
           <stop offset="70%" stop-color="#202023" />
           <stop offset="100%" stop-color="#121214" />
         </radialGradient>
-        {PIECE_IDS.map((id) => {
-          const base = PIECE_COLORS[id];
-          return (
-            <radialGradient key={id} id={`${GRADIENT}ball-${id}`} cx="36%" cy="32%" r="72%">
-              <stop offset="0%" stop-color={mix(base, '#ffffff', 0.7)} />
-              <stop offset="22%" stop-color={mix(base, '#ffffff', 0.18)} />
-              <stop offset="62%" stop-color={base} />
-              <stop offset="100%" stop-color={mix(base, '#000000', 0.45)} />
-            </radialGradient>
-          );
-        })}
+        {PIECE_IDS.map((id) => (
+          <BallGradient key={id} id={`${GRADIENT}ball-${id}`} piece={id} />
+        ))}
       </defs>
     </svg>
+  );
+}
+
+/** Gradiente de uma bola: brilho no canto superior esquerdo, cor base e sombra. */
+function BallGradient({ id, piece }: { id: string; piece: PieceId }) {
+  const base = PIECE_COLORS[piece];
+  return (
+    <radialGradient id={id} cx="36%" cy="32%" r="72%">
+      <stop offset="0%" stop-color={mix(base, '#ffffff', 0.7)} />
+      <stop offset="22%" stop-color={mix(base, '#ffffff', 0.18)} />
+      <stop offset="62%" stop-color={base} />
+      <stop offset="100%" stop-color={mix(base, '#000000', 0.45)} />
+    </radialGradient>
   );
 }
 
@@ -53,6 +58,8 @@ type PieceShapeProps = {
   locked?: boolean;
   /** Animação curta de "não dá" (ex.: giro sem espaço). */
   shake?: boolean;
+  /** Toque longo em andamento: a peça afunda aos poucos até sair do tabuleiro. */
+  pressing?: boolean;
   /** Retângulo invisível cobrindo a peça inteira, para facilitar o toque (coluna de peças). */
   hitArea?: { width: number; height: number };
   onPointerDown?: (event: PointerEvent) => void;
@@ -67,6 +74,7 @@ export function PieceShape({
   selected = false,
   locked = false,
   shake = false,
+  pressing = false,
   hitArea,
   onPointerDown,
 }: PieceShapeProps) {
@@ -78,6 +86,7 @@ export function PieceShape({
   if (selected) classes.push('piece--selected');
   if (locked) classes.push('piece--locked');
   if (shake) classes.push('piece--shake');
+  if (pressing) classes.push('piece--pressing');
 
   return (
     <g class={classes.join(' ')} data-piece={piece} onPointerDown={onPointerDown}>

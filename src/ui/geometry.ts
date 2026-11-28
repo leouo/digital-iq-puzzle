@@ -12,7 +12,7 @@ import { BOARD_COLS, BOARD_ROWS } from '../core/board';
 /** Passo entre células (centro a centro). */
 export const CELL = 10;
 export const HOLE_R = 3.9;
-export const BALL_R = 4.75;
+export const BALL_R = 4.3;
 export const LINK_WIDTH = 2.6;
 /** Margem entre a grade de células e a borda externa do tabuleiro. */
 export const PADDING = 3;
