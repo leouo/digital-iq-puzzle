@@ -14,6 +14,7 @@ Lógica do jogo. Complementa o [`AGENTS.md`](../../AGENTS.md) da raiz.
 
 - **`docs/game-rules.md`** descreve o que este código implementa. Ao mudar peças, tabuleiro,
   movimentos (girar/espelhar), desafios ou condição de vitória, atualize-o **no mesmo commit**.
-- Comportamento que o jogador percebe também entra no `CHANGELOG.md`.
+- Comportamento que o jogador percebe também gera uma versão nova no `CHANGELOG.md`
+  (veja **Changelog e versões** no `AGENTS.md` raiz).
 - Algoritmos não óbvios (solver, gerador de desafios) recebem uma seção em `docs/architecture.md`
   ou um ADR, se envolverem escolha entre abordagens.

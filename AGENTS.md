@@ -14,16 +14,16 @@ só está concluída quando os documentos afetados refletem o estado atual do c�
 
 ### Se você alterar... atualize...
 
-| Se você alterar...                                                    | Atualize...                                                            |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Regras, peças, tabuleiro, desafios, condição de vitória (`src/core/`) | `docs/game-rules.md`                                                   |
-| Camadas, pastas, dependências entre `core`/`ui`/`app`                 | `docs/architecture.md`, seção **Estrutura** deste arquivo, `README.md` |
-| Scripts do `package.json`, ferramentas, versões de Node/pnpm          | Tabela **Comandos** deste arquivo, `README.md` (Desenvolvimento)       |
-| Manifest, service worker, ícones, caminho base, deploy                | `docs/architecture.md` (PWA), `README.md` (Instalar/Deploy)            |
-| Persistência (formato, chaves, versões dos dados)                     | `docs/architecture.md` (Persistência)                                  |
-| Decisão de stack, biblioteca nova ou mudança de arquitetura           | Novo ADR em `docs/adr/` (próximo número, mesmo formato do `0001`)      |
-| Algo visível para quem joga                                           | `CHANGELOG.md`, seção _Não lançado_                                    |
-| Regras, convenções ou fluxo de trabalho dos agentes                   | Este arquivo ou o `AGENTS.md` da pasta afetada                         |
+| Se você alterar...                                                    | Atualize...                                                                              |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Regras, peças, tabuleiro, desafios, condição de vitória (`src/core/`) | `docs/game-rules.md`                                                                     |
+| Camadas, pastas, dependências entre `core`/`ui`/`app`                 | `docs/architecture.md`, seção **Estrutura** deste arquivo, `README.md`                   |
+| Scripts do `package.json`, ferramentas, versões de Node/pnpm          | Tabela **Comandos** deste arquivo, `README.md` (Desenvolvimento)                         |
+| Manifest, service worker, ícones, caminho base, deploy                | `docs/architecture.md` (PWA), `README.md` (Instalar/Deploy)                              |
+| Persistência (formato, chaves, versões dos dados)                     | `docs/architecture.md` (Persistência)                                                    |
+| Decisão de stack, biblioteca nova ou mudança de arquitetura           | Novo ADR em `docs/adr/` (próximo número, mesmo formato do `0001`)                        |
+| Algo visível para quem joga (funcionalidade, melhoria, correção)      | `CHANGELOG.md` (nova versão) e `version` do `package.json`; veja **Changelog e versões** |
+| Regras, convenções ou fluxo de trabalho dos agentes                   | Este arquivo ou o `AGENTS.md` da pasta afetada                                           |
 
 Se a mudança não se encaixa em nenhuma linha, pergunte-se: "um agente que chegar amanhã,
 lendo só a documentação, entenderia o código como ele está agora?". Se a resposta for não, atualize.
@@ -57,6 +57,37 @@ Toda tarefa termina com uma declaração explícita do impacto na documentação
 
 "none" é uma decisão consciente, não um padrão: use só depois de conferir a tabela acima.
 
+## Changelog e versões
+
+O `CHANGELOG.md` é exibido **dentro do app** (Configurações → Novidades) e lido por
+`src/core/changelog.ts`. Por isso, ele é escrito para quem joga e segue um formato estrito.
+
+- **Cada PR que vai para a `main` com mudança visível para quem joga cria uma versão nova**:
+  - correção → incrementa o patch (`0.2.0` → `0.2.1`);
+  - funcionalidade ou melhoria → incrementa o minor (`0.2.1` → `0.3.0`);
+  - mudança incompatível (ex.: dados salvos que deixam de ser lidos) → incrementa o major.
+- No mesmo PR, atualize o campo `version` do `package.json` para o mesmo número.
+- Formato (a versão mais nova fica no topo; a data é a do merge, em `AAAA-MM-DD`):
+
+  ```
+  ## [0.3.0] - 2026-12-01
+
+  ### Novidades
+  - ...
+
+  ### Melhorias
+  - ...
+
+  ### Correções
+  - ...
+  ```
+
+  Use só essas três seções, nessa ordem, e omita as vazias. Não use seção "Não lançado".
+- Escreva frases curtas, em pt-BR, do ponto de vista de quem joga. Detalhes técnicos (refatorações,
+  CI, dependências, documentação) **não** entram, porque o histórico técnico fica no git.
+- PRs sem mudança visível (só código interno, testes, docs, CI) não criam versão.
+- Se dois PRs abertos criarem a mesma versão, quem fizer o merge por último renumera a sua.
+
 ## Projeto
 
 Jogo de quebra-cabeça lógico de encaixe de peças (poliominós em um tabuleiro),
@@ -89,7 +120,8 @@ src/
             Regras locais em src/core/AGENTS.md.
   ui/       Componentes Preact de apresentação. Regras locais em src/ui/AGENTS.md.
   app/      Composição da aplicação, estado global, persistência. Regras locais em src/app/AGENTS.md.
-  main.tsx  Bootstrap e registro do service worker.
+  main.tsx  Bootstrap, registro do service worker e bloqueio de gestos do navegador.
+  test-setup.ts  Configuração comum dos testes (limpeza do DOM entre testes).
 public/     Arquivos estáticos copiados sem alteração (ícones, favicon).
 docs/       Arquitetura, regras do jogo e ADRs. Regras locais em docs/AGENTS.md.
 ```
@@ -134,3 +166,4 @@ docs/       Arquitetura, regras do jogo e ADRs. Regras locais em docs/AGENTS.md.
    mesmo commit/PR.
 4. Decisões arquiteturais relevantes estão registradas em `docs/adr/`.
 5. O commit tem o trailer `Docs-Impact:`, e a resposta final e o PR declaram o mesmo impacto.
+6. Se a mudança é visível para quem joga, o PR cria uma versão nova no `CHANGELOG.md` e no `package.json`.

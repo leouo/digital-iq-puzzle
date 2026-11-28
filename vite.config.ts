@@ -20,7 +20,7 @@ export default defineConfig({
         start_url: BASE,
         scope: BASE,
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'landscape',
         background_color: '#0f172a',
         theme_color: '#0f172a',
         icons: [
@@ -43,5 +43,6 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['src/test-setup.ts'],
   },
 });

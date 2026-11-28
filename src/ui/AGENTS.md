@@ -16,4 +16,4 @@ Componentes Preact de apresentação. Complementa o [`AGENTS.md`](../../AGENTS.m
 
 - Interações novas ou alteradas (gestos, botões, atalhos) → `docs/game-rules.md`, seção de interações.
 - Componentes novos que mudam a organização das telas → `docs/architecture.md`.
-- Mudanças visíveis → `CHANGELOG.md`.
+- Mudanças visíveis → nova versão no `CHANGELOG.md` (veja **Changelog e versões** no `AGENTS.md` raiz).
