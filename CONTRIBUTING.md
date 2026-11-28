@@ -25,4 +25,5 @@
 - Regras de arquitetura e convenções estão em [`AGENTS.md`](AGENTS.md) e valem para pessoas e agentes.
 - Lógica nova em `src/core/` precisa de testes.
 - Decisões de arquitetura relevantes viram um ADR em `docs/adr/`, no mesmo formato do `0001`.
-- Mudanças visíveis ao usuário entram no [`CHANGELOG.md`](CHANGELOG.md), na seção _Não lançado_.
+- Mudanças visíveis para quem joga criam uma versão nova no [`CHANGELOG.md`](CHANGELOG.md) e no `package.json`,
+  seguindo a seção **Changelog e versões** do [`AGENTS.md`](AGENTS.md). O changelog aparece dentro do app.

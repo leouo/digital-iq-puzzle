@@ -1,14 +1,64 @@
+/* ───────────── Tokens de tema ─────────────
+ * Escuro é o padrão. O claro vale com data-theme="light" ou, sem preferência salva
+ * (tema "Automático"), quando o aparelho está no modo claro.
+ * O tabuleiro é sempre preto, como o jogo físico, nos dois temas.
+ */
 :root {
   color-scheme: dark;
-  --bg: #0f172a;
-  --fg: #e2e8f0;
-  --muted: #94a3b8;
-  --hole: #1e293b;
+  --bg: #121214;
+  --fg: #e4e4e7;
+  --muted: #a1a1aa;
+  --surface: #1a1a1d;
+  --surface-hover: #232327;
+  --border: #2a2a2e;
+  --accent: #e4e4e7;
+  --backdrop: rgb(0 0 0 / 0.55);
+
+  --board: #060607;
+  --board-rim: #1a1a1d;
+  --board-center: #0b0b0d;
+  --board-center-edge: #1f1f23;
+
+  /* Margem mínima em volta do conteúdo (as áreas seguras do aparelho podem aumentá-la). */
+  --pad: 1rem;
+  /* Largura da coluna de controles e espaço entre ela e o tabuleiro. */
+  --control-size: 3rem;
+  --gap: 1rem;
+
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
   color: var(--fg);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #e9e9ec;
+  --fg: #18181b;
+  --muted: #5f5f68;
+  --surface: #ffffff;
+  --surface-hover: #f4f4f5;
+  --border: #d4d4d8;
+  --accent: #18181b;
+  --backdrop: rgb(0 0 0 / 0.35);
+  --board-rim: #2a2a2e;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #e9e9ec;
+    --fg: #18181b;
+    --muted: #5f5f68;
+    --surface: #ffffff;
+    --surface-hover: #f4f4f5;
+    --border: #d4d4d8;
+    --accent: #18181b;
+    --backdrop: rgb(0 0 0 / 0.35);
+    --board-rim: #2a2a2e;
+  }
+}
+
+/* ───────────── Base ───────────── */
 * {
   box-sizing: border-box;
 }
@@ -17,36 +67,493 @@ html,
 body {
   margin: 0;
   min-height: 100dvh;
+  background: var(--bg);
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Sem zoom por duplo toque nem pinça; rolagem simples continua permitida. */
+  touch-action: pan-x pan-y;
+  /* Sem seleção de texto, lupa ou menu de toque longo (iOS). */
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.app {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 100dvh;
-  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
-    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+/* Em telas de toque o jogo cabe na tela: sem rolagem nem efeito elástico. */
+@media (pointer: coarse) {
+  html,
+  body {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
 }
 
-h1 {
-  margin: 0;
-  font-size: 1.75rem;
+button,
+input {
+  font: inherit;
+  color: inherit;
 }
 
-.subtitle {
-  margin: 0 0 1rem;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.muted {
   color: var(--muted);
 }
 
-.board {
-  width: min(100%, 40rem);
-  height: auto;
+/* ───────────── Layout: tabuleiro + coluna de controles ─────────────
+ * O conjunto fica centralizado, então o tabuleiro fica levemente à esquerda.
+ */
+.app {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  min-height: 100dvh;
+  padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right))
+    max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
 }
 
-.board__hole {
-  fill: var(--hole);
+.board {
+  display: block;
+  flex: none;
+  /*
+   * O maior tamanho que cabe na largura livre (descontados controles e margens) e na altura
+   * livre (descontadas as margens). Proporção do viewBox: 116 × 56. No desktop, até 72rem.
+   */
+  width: min(
+    calc(
+      100vw -
+      max(var(--pad), env(safe-area-inset-left)) -
+      max(var(--pad), env(safe-area-inset-right)) -
+      var(--control-size) -
+      var(--gap)
+    ),
+    calc(
+      (
+        100dvh -
+        max(var(--pad), env(safe-area-inset-top)) -
+        max(var(--pad), env(safe-area-inset-bottom))
+      ) *
+      116 / 56
+    ),
+    72rem
+  );
+  height: auto;
+  filter: drop-shadow(0 0.5rem 1.25rem rgb(0 0 0 / 0.6));
+  /* Gestos sobre o tabuleiro ficam todos com o jogo (base para arrastar peças). */
+  touch-action: none;
+}
+
+.board__surface {
+  fill: var(--board);
+  stroke: var(--board-rim);
+}
+
+.board__center {
+  fill: var(--board-center);
+  stroke: var(--board-center-edge);
+  stroke-width: 0.35;
+}
+
+/* Miniatura (histórico): ocupa a largura do painel. */
+.board.board--mini {
+  width: 100%;
+  filter: none;
+}
+
+/* ───────────── Controles ───────────── */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.control,
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: var(--control-size);
+  height: var(--control-size);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.1s;
+}
+
+.icon-button {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.control:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.control:hover:not(:disabled),
+.icon-button:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+
+.control:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* ───────────── Painel lateral (configurações, histórico) ───────────── */
+.panel-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.panel-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop);
+  animation: fade-in 0.2s ease-out;
+}
+
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, 100vw - 3rem);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: -1rem 0 2rem rgb(0 0 0 / 0.3);
+  animation: slide-in 0.22s ease-out;
+}
+
+.panel:focus {
+  outline: none;
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.5rem
+    1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel__header h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.panel__body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 1rem max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom))
+    1.25rem;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* ───────────── Configurações ───────────── */
+.setting {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border: 0;
+}
+
+.setting legend,
+.setting__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.setting__badge {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.swatches {
+  display: grid;
+  /* 13 opções (qualquer + 12 peças) em 7 colunas: duas linhas equilibradas. */
+  grid-template-columns: repeat(7, minmax(2.75rem, 1fr));
+  gap: 0.5rem;
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatch:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.swatch__dot {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+}
+
+.swatch--any .swatch__dot {
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.segmented {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.segmented__option {
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.segmented__option:has(input:checked) {
+  background: var(--surface-hover);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.release {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.release h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.release time {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.release__section h5 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.release ul {
+  margin: 0;
+  padding-left: 1.125rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* ───────────── Histórico ───────────── */
+.empty {
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+
+.history-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.75rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  align-self: flex-start;
+  min-height: 2.75rem;
+  padding: 0 0.5rem 0 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.stats dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.stats dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+
+/* ───────────── Foco visível (teclado) ───────────── */
+.control:focus-visible:not(:disabled),
+.icon-button:focus-visible,
+.link-button:focus-visible,
+.history-item:focus-visible,
+.swatch:has(input:focus-visible),
+.segmented__option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ───────────── Aviso de girar o celular ───────────── */
+.rotate-hint {
+  display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  .app {
+    display: none;
+  }
+
+  .rotate-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    min-height: 100dvh;
+    padding: 2rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: 1.125rem;
+  }
+
+  .rotate-hint p {
+    margin: 0;
+  }
+}
+
+.rotate-hint__icon {
+  width: 4.5rem;
+  height: 4.5rem;
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  animation: rotate-hint 2.4s ease-in-out infinite;
+}
+
+@keyframes rotate-hint {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+  55%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+/* ───────────── Ajustes por tela e preferência ───────────── */
+
+/* Celular deitado: pouca altura, então margens menores. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --pad: 0.5rem;
+    --gap: 0.75rem;
+    --control-size: 2.75rem;
+  }
+
+  .controls {
+    gap: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotate-hint__icon {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+
+  .panel,
+  .panel-backdrop {
+    animation: none;
+  }
 }

@@ -12,6 +12,8 @@ Quebra-cabeça lógico de encaixe de peças, feito para jogar no celular.
 - **iPhone (Safari):** abra o link → botão _Compartilhar_ → _Adicionar à Tela de Início_.
 - **Android (Chrome):** abra o link → menu ⋮ → _Instalar app_, ou aceite o aviso de instalação.
 
+O jogo é jogado com o celular na horizontal. No iPhone, desligue a trava de rotação para poder girar a tela.
+
 ## Desenvolvimento
 
 Pré-requisitos: Node (versão em [`.nvmrc`](.nvmrc)) e pnpm. O `corepack enable` instala a versão certa do pnpm.
