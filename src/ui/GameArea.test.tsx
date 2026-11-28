@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type GameState, newGame, placePiece } from '../core/game';
-import { GameArea } from './GameArea';
+import { GameArea, LONG_PRESS_MS } from './GameArea';
 
 /*
  * O jsdom não calcula layout, então simulamos as medidas na tela:
@@ -136,5 +136,57 @@ describe('<GameArea />', () => {
     const { container } = setup(game);
     expect(container.querySelectorAll('.tray .piece')).toHaveLength(11);
     expect(container.querySelectorAll('.tray__slot--empty')).toHaveLength(1);
+  });
+
+  describe('toque longo', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const placed = () => placePiece(newGame(), 'orange', { orientation: 0, row: 0, col: 0 }, 0);
+
+    it('segurar uma peça encaixada a devolve para a coluna', () => {
+      const { boardPiece, onRemove, onTap } = setup(placed());
+      fireEvent.pointerDown(boardPiece('orange'), pointer(80, 80));
+      expect(boardPiece('orange').classList.contains('piece--pressing')).toBe(true);
+      vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+      expect(onRemove).toHaveBeenCalledWith('orange');
+      fireEvent.pointerUp(window, pointer(80, 80));
+      expect(onTap).not.toHaveBeenCalled();
+    });
+
+    it('não dispara durante um arrasto', () => {
+      const { boardPiece, onRemove } = setup(placed());
+      fireEvent.pointerDown(boardPiece('orange'), pointer(80, 80));
+      fireEvent.pointerMove(window, pointer(300, 300));
+      vi.advanceTimersByTime(LONG_PRESS_MS * 3);
+      expect(onRemove).not.toHaveBeenCalled();
+    });
+
+    it('um toque curto continua girando, sem devolver', () => {
+      const { boardPiece, onRemove, onTap } = setup(placed());
+      fireEvent.pointerDown(boardPiece('orange'), pointer(80, 80));
+      vi.advanceTimersByTime(100);
+      fireEvent.pointerUp(window, pointer(80, 80));
+      vi.advanceTimersByTime(LONG_PRESS_MS * 3);
+      expect(onTap).toHaveBeenCalledWith('orange');
+      expect(onRemove).not.toHaveBeenCalled();
+    });
+
+    it('não vale para peças fora do tabuleiro', () => {
+      const { trayPiece, onRemove } = setup();
+      fireEvent.pointerDown(trayPiece('lime'), pointer(20, 720));
+      vi.advanceTimersByTime(LONG_PRESS_MS * 3);
+      expect(onRemove).not.toHaveBeenCalled();
+    });
+  });
+
+  it('se a posição arredondada não cabe, encaixa na vizinha válida mais próxima', () => {
+    const game = placePiece(newGame(), 'lime', { orientation: 0, row: 0, col: 0 }, 0);
+    const { trayPiece, onPlace } = setup(game);
+    fireEvent.pointerDown(trayPiece('orange'), pointer(20, 720));
+    // Centro da peça em (linha 0,2; coluna 3,45): (0, 3) sobrepõe a verde-limão; (0, 4) cabe.
+    fireEvent.pointerMove(window, pointer(434, 109));
+    fireEvent.pointerUp(window, pointer(434, 109));
+    expect(onPlace).toHaveBeenCalledWith('orange', { orientation: 0, row: 0, col: 4 });
   });
 });

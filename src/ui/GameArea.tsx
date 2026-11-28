@@ -21,6 +21,7 @@ type GameAreaProps = {
   selected: PieceId | null;
   shake: PieceId | null;
   onPlace: (piece: PieceId, pose: Pose) => void;
+  /** Peça sai do tabuleiro: solta fora dele ou com toque longo. */
   onRemove: (piece: PieceId) => void;
   onTap: (piece: PieceId) => void;
   /** Toque numa peça travada (para feedback). */
@@ -31,6 +32,10 @@ type GameAreaProps = {
 const DRAG_THRESHOLD = 6;
 /** No toque, a peça flutua acima do dedo (em células), para o dedo não cobri-la. */
 const TOUCH_LIFT = 1;
+/** Durante o arrasto, a peça aparece um pouco menor que no tabuleiro, para não esconder os buracos. */
+export const DRAG_SCALE = 0.82;
+/** Segurar parado (ms) uma peça encaixada a devolve para a coluna de peças. */
+export const LONG_PRESS_MS = 450;
 
 type Drag = {
   piece: PieceId;
@@ -65,6 +70,7 @@ function boardMetrics(svg: SVGSVGElement) {
  * - Arrastar uma peça do tabuleiro a move; soltar fora do tabuleiro a devolve para a coluna.
  * - Soltar numa posição inválida sobre o tabuleiro não muda nada.
  * - Tocar sem arrastar chama `onTap` (girar).
+ * - Toque longo numa peça encaixada e parada a devolve para a coluna (nunca durante um arrasto).
  */
 export function GameArea({
   game,
@@ -77,6 +83,8 @@ export function GameArea({
 }: GameAreaProps) {
   const boardRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** Ponteiro cujo gesto já terminou por toque longo: os eventos seguintes dele são ignorados. */
+  const consumed = useRef<number | null>(null);
 
   const startDrag = (
     piece: PieceId,
@@ -87,6 +95,7 @@ export function GameArea({
   ) => {
     if (event.button !== 0 || drag) return;
     event.preventDefault();
+    consumed.current = null;
     setDrag({
       piece,
       orientation,
@@ -104,6 +113,7 @@ export function GameArea({
   };
 
   const onBoardPiecePointerDown = (piece: PieceId, event: PointerEvent) => {
+    if (drag) return;
     if (piece === game.locked) {
       onLockedTap?.(piece);
       return;
@@ -125,6 +135,7 @@ export function GameArea({
   };
 
   const onTrayPiecePointerDown = (piece: PieceId, event: PointerEvent, svg: SVGSVGElement) => {
+    if (drag) return;
     const orientation = game.trayOrientation[piece];
     const { cols } = shapeSize(piece, orientation);
     const rect = svg.getBoundingClientRect();
@@ -141,33 +152,71 @@ export function GameArea({
     );
   };
 
-  /** Onde a peça arrastada cairia, ou `null` se estiver fora do tabuleiro. */
+  /**
+   * Onde a peça arrastada cairia, ou `null` se estiver fora do tabuleiro.
+   * Usa o centro da peça desenhada (menor, em volta do dedo): a peça em tamanho real com o mesmo
+   * centro é arredondada para a grade.
+   */
   const dropTarget = (d: Drag): { pose: Pose; valid: boolean } | null => {
     const svg = boardRef.current;
     if (!svg || !d.active) return null;
     const m = boardMetrics(svg);
-    const lift = d.pointerType === 'touch' ? TOUCH_LIFT : 0;
-    const row = (d.y - m.originY) / m.cellPx - d.grabRow - lift;
-    const col = (d.x - m.originX) / m.cellPx - d.grabCol;
+    const size = m.cellPx * DRAG_SCALE;
+    const liftPx = d.pointerType === 'touch' ? TOUCH_LIFT * m.cellPx : 0;
     const { rows, cols } = shapeSize(d.piece, d.orientation);
+    const centerX = d.x + (cols / 2 - d.grabCol) * size;
+    const centerY = d.y - liftPx + (rows / 2 - d.grabRow) * size;
+    const row = (centerY - m.originY) / m.cellPx - rows / 2;
+    const col = (centerX - m.originX) / m.cellPx - cols / 2;
     // Centro da peça fora do tabuleiro (com meia célula de tolerância): não há destino.
     const centerRow = row + rows / 2;
     const centerCol = col + cols / 2;
     if (centerRow < -0.5 || centerRow > BOARD_ROWS + 0.5) return null;
     if (centerCol < -0.5 || centerCol > BOARD_COLS + 0.5) return null;
-    const pose = nearestPose(d.orientation, row, col);
-    return { pose, valid: canPlace(game, d.piece, pose) };
+    // A posição arredondada; se não couber, a vizinha válida mais próxima (até 1 célula),
+    // para o encaixe ser tolerante a pequenas imprecisões do dedo.
+    const nearest = nearestPose(d.orientation, row, col);
+    if (canPlace(game, d.piece, nearest)) return { pose: nearest, valid: true };
+    const candidates: Pose[] = [];
+    for (const r of [Math.floor(row), Math.ceil(row)]) {
+      for (const c of [Math.floor(col), Math.ceil(col)]) {
+        candidates.push(nearestPose(d.orientation, r, c));
+      }
+    }
+    const fit = candidates
+      .filter((p) => canPlace(game, d.piece, p))
+      .sort(
+        (a, b) => Math.hypot(a.row - row, a.col - col) - Math.hypot(b.row - row, b.col - col),
+      )[0];
+    return fit ? { pose: fit, valid: true } : { pose: nearest, valid: false };
   };
+
+  // Toque longo numa peça encaixada e parada: volta para a coluna de peças.
+  const longPressArmed = drag !== null && drag.source === 'board' && !drag.active;
+  useEffect(() => {
+    if (!longPressArmed || !drag) return;
+    const { piece, pointerId } = drag;
+    const timer = window.setTimeout(() => {
+      consumed.current = pointerId;
+      setDrag(null);
+      onRemove(piece);
+    }, LONG_PRESS_MS);
+    return () => window.clearTimeout(timer);
+  }, [longPressArmed, drag?.pointerId]);
 
   useEffect(() => {
     if (!drag) return;
     const onMove = (event: PointerEvent) => {
-      if (event.pointerId !== drag.pointerId) return;
+      if (consumed.current === event.pointerId || event.pointerId !== drag.pointerId) return;
       const moved = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
       const active = drag.active || moved > DRAG_THRESHOLD;
       setDrag({ ...drag, x: event.clientX, y: event.clientY, active });
     };
     const onUp = (event: PointerEvent) => {
+      if (consumed.current === event.pointerId) {
+        consumed.current = null;
+        return;
+      }
       if (event.pointerId !== drag.pointerId) return;
       if (!drag.active) {
         onTap(drag.piece);
@@ -221,6 +270,7 @@ export function GameArea({
         selected={selected}
         locked={game.locked}
         hidden={active?.source === 'board' ? active.piece : null}
+        pressing={longPressArmed ? (drag?.piece ?? null) : null}
         shake={shake}
         onPiecePointerDown={onBoardPiecePointerDown}
       />
@@ -229,20 +279,26 @@ export function GameArea({
   );
 }
 
-/** A peça que acompanha o dedo, no tamanho do tabuleiro. */
+/**
+ * A peça que acompanha o dedo, um pouco menor que no tabuleiro (`DRAG_SCALE`), reduzida em volta
+ * do ponto pego: o dedo continua sobre o mesmo ponto da peça. O destino é calculado com o tamanho
+ * real, e a prévia nos buracos mostra onde ela vai cair.
+ */
 function FloatingPiece({ drag, board }: { drag: Drag; board: SVGSVGElement }) {
   const { cellPx } = boardMetrics(board);
+  const size = cellPx * DRAG_SCALE;
   const { rows, cols } = shapeSize(drag.piece, drag.orientation);
   const lift = drag.pointerType === 'touch' ? TOUCH_LIFT : 0;
   return (
     <svg
       class="floating-piece"
+      data-piece={drag.piece}
       viewBox={`0 0 ${cols * CELL} ${rows * CELL}`}
       style={{
-        left: `${drag.x - drag.grabCol * cellPx}px`,
-        top: `${drag.y - (drag.grabRow + lift) * cellPx}px`,
-        width: `${cols * cellPx}px`,
-        height: `${rows * cellPx}px`,
+        left: `${drag.x - drag.grabCol * size}px`,
+        top: `${drag.y - lift * cellPx - drag.grabRow * size}px`,
+        width: `${cols * size}px`,
+        height: `${rows * size}px`,
       }}
       aria-hidden="true"
     >

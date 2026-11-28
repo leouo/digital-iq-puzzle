@@ -81,11 +81,20 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
   registra o ponto pego; os `pointermove`/`pointerup` seguintes são ouvidos na `window`, para o
   arrasto continuar mesmo fora do elemento.
 - Até andar 6 px, o gesto é um toque (gira). Depois, vira arrasto: a peça original some e uma
-  cópia (`.floating-piece`, `position: fixed`) segue o ponteiro no tamanho do tabuleiro. No toque,
-  ela fica 1 célula acima do dedo.
-- O destino é calculado pela posição da cópia: px → células do tabuleiro (pelo
-  `getBoundingClientRect()` do SVG) → `nearestPose()`; `canPlace()` decide se a prévia é válida.
-  Assim, onde a peça aparece é exatamente onde ela cai.
+  cópia (`.floating-piece`, `position: fixed`) segue o ponteiro. No toque, ela fica 1 célula acima
+  do dedo.
+- A cópia é desenhada a `DRAG_SCALE` (82%) do tamanho do tabuleiro, reduzida em volta do ponto pego:
+  o dedo continua sobre o mesmo ponto da peça. O destino usa o tamanho **real** (px → células do
+  tabuleiro pelo `getBoundingClientRect()` do SVG → `nearestPose()`), e `canPlace()` decide se a
+  prévia é válida. A prévia nos buracos mostra exatamente onde ela vai cair.
+- O destino é calculado pelo **centro** da peça desenhada: a peça em tamanho real com o mesmo
+  centro é arredondada para a grade. Se a posição arredondada não couber, `dropTarget()` tenta as
+  posições vizinhas (arredondando para cima/baixo em cada eixo) e usa a válida mais próxima.
+- **Toque longo:** numa peça do tabuleiro, parada, um timer de `LONG_PRESS_MS` (450 ms) chama
+  `onRemove` (volta para a coluna). Mover além de 6 px (arrasto) desarma o timer. Enquanto armado,
+  a peça recebe `.piece--pressing` (afunda aos poucos, com um pequeno atraso para toques e arrastos
+  normais não a fazerem "piscar"). O ponteiro fica marcado como consumido, para o `pointerup`
+  seguinte não virar toque.
 - Regras do jogo ficam em `core/game.ts`; a UI só mede a tela e chama as ações.
 - Os gradientes das bolas e dos buracos são definidos uma vez (`SharedDefs`, fora do `<main>`) e
   usados por todos os SVGs: tabuleiro, coluna de peças, peça arrastada e miniatura do histórico.

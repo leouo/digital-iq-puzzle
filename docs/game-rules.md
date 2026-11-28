@@ -73,18 +73,20 @@ JJKKKKIIILL
 
 ### Mover peças
 
-| Gesto                                   | Efeito                                                                                    |
-| --------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Arrastar da coluna para o tabuleiro     | A peça cresce até o tamanho do tabuleiro e segue o dedo, flutuando um pouco acima dele.   |
-| Durante o arrasto                       | Os buracos onde ela cairia acendem: claros se cabe, vermelhos se não cabe.                |
-| Soltar onde cabe                        | A peça encaixa na posição mais próxima da grade (vibração curta no Android).              |
-| Soltar onde não cabe, sobre o tabuleiro | Nada muda: a peça volta para onde estava.                                                 |
-| Arrastar uma peça do tabuleiro          | Move a peça; soltar fora do tabuleiro a devolve para a coluna de peças.                   |
-| Tocar numa peça (sem arrastar)          | Seleciona e gira 90° no sentido horário. No tabuleiro, se não houver espaço, ela "treme". |
-| Botões Girar / Espelhar                 | Giram ou espelham a peça selecionada (a última tocada ou movida).                         |
+| Gesto                                    | Efeito                                                                                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arrastar da coluna para o tabuleiro      | A peça cresce para um pouco menos (82%) que o tamanho no tabuleiro e segue o dedo, flutuando um pouco acima dele. Menor, ela deixa ver os buracos em volta; ao soltar, encaixa no tamanho real.   |
+| Durante o arrasto                        | Os buracos onde ela cairia acendem: claros se cabe, vermelhos se não cabe.                                                                                                                        |
+| Soltar onde cabe                         | A peça encaixa na posição mais próxima da grade (vibração curta no Android). Se essa posição não couber por pouco, ela encaixa na posição vizinha que couber.                                     |
+| Soltar onde não cabe, sobre o tabuleiro  | Nada muda: a peça volta para onde estava.                                                                                                                                                         |
+| Arrastar uma peça do tabuleiro           | Move a peça; soltar fora do tabuleiro a devolve para a coluna de peças.                                                                                                                           |
+| Segurar uma peça encaixada (toque longo) | Depois de ~0,45 s parada, a peça afunda e volta para a coluna de peças. Só vale para peça encaixada e parada: se o dedo se mover (arrasto), o toque longo é cancelado. Não vale para a peça fixa. |
+| Tocar numa peça (sem arrastar)           | Seleciona e gira 90° no sentido horário. No tabuleiro, se não houver espaço, ela "treme".                                                                                                         |
+| Botões Girar / Espelhar                  | Giram ou espelham a peça selecionada (a última tocada ou movida).                                                                                                                                 |
 
-- A peça selecionada tem contorno claro. Girar no tabuleiro mantém o centro da peça e, se não couber,
-  tenta posições vizinhas.
+- A peça selecionada tem um contorno claro, fino e discreto. Girar no tabuleiro mantém o centro da
+  peça e, se não couber, tenta posições vizinhas.
+- Devolver uma peça para a coluna (soltando fora do tabuleiro ou com toque longo) não conta movimento.
 - A **peça inicial** (do botão aleatório) fica fixa: não move, não gira e não espelha. Ela tem um pino
   discreto no centro de cada bola e "treme" ao ser tocada.
 - O toque sem arrastar não usa duplo toque, para o giro ser instantâneo.

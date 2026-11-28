@@ -106,6 +106,7 @@ export function App() {
             setSelected(piece);
           }}
           onRemove={(piece) => {
+            haptic();
             setGame(removePiece(game, piece));
             setSelected(piece);
           }}

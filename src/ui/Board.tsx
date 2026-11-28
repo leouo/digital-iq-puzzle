@@ -19,6 +19,8 @@ type BoardProps = {
   locked?: PieceId | null;
   /** Peça sendo arrastada: some do tabuleiro enquanto acompanha o dedo. */
   hidden?: PieceId | null;
+  /** Peça sendo segurada (toque longo em andamento): afunda aos poucos. */
+  pressing?: PieceId | null;
   shake?: PieceId | null;
   onPiecePointerDown?: (piece: PieceId, event: PointerEvent) => void;
   svgRef?: Ref<SVGSVGElement>;
@@ -58,6 +60,7 @@ export function Board({
   selected,
   locked,
   hidden,
+  pressing,
   shake,
   onPiecePointerDown,
   svgRef,
@@ -114,6 +117,7 @@ export function Board({
             selected={p.piece === selected}
             locked={p.piece === locked}
             shake={p.piece === shake}
+            pressing={p.piece === pressing}
             onPointerDown={
               onPiecePointerDown ? (event) => onPiecePointerDown(p.piece, event) : undefined
             }

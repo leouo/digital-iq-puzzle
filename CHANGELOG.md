@@ -6,6 +6,19 @@ então é escrito para quem joga: frases curtas, em pt-BR, sem detalhes técnico
 Cada merge na `main` gera uma versão nova ([SemVer](https://semver.org/lang/pt-BR/)).
 As regras para manter este arquivo estão no [`AGENTS.md`](AGENTS.md), seção "Changelog e versões".
 
+## [0.5.0] - 2026-11-28
+
+### Novidades
+
+- Segure uma peça encaixada para devolvê-la à coluna de peças.
+
+### Melhorias
+
+- Enquanto você arrasta, a peça fica um pouco menor, deixando os buracos em volta à vista. Ao soltar, ela encaixa no tamanho real.
+- O contorno da peça selecionada ficou bem mais sutil.
+- Soltar uma peça quase no lugar certo agora encaixa na posição vizinha que couber, em vez de devolvê-la.
+- As bolas das peças ficaram um pouco menores, mais proporcionais aos buracos do tabuleiro.
+
 ## [0.4.0] - 2026-11-28
 
 ### Novidades

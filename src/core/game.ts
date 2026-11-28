@@ -99,7 +99,8 @@ export function poseFromPlacement(placement: Placement): Pose {
 
 /** Pose mais próxima de uma posição contínua (em células), usada ao soltar uma peça arrastada. */
 export function nearestPose(orientation: number, row: number, col: number): Pose {
-  return { orientation, row: Math.round(row), col: Math.round(col) };
+  // `+ 0` normaliza -0 (ex.: Math.round(-0.1)) para 0.
+  return { orientation, row: Math.round(row) + 0, col: Math.round(col) + 0 };
 }
 
 const key = (c: Cell) => `${c.row},${c.col}`;

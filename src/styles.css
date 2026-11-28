@@ -210,10 +210,10 @@ input {
   cursor: default;
 }
 
-/* Peça selecionada (a última tocada): contorno claro nas bolas. */
+/* Peça selecionada (a última tocada): contorno claro, fino e discreto nas bolas. */
 .piece--selected .piece__ball {
-  stroke: rgb(255 255 255 / 0.9);
-  stroke-width: 0.7;
+  stroke: rgb(255 255 255 / 0.3);
+  stroke-width: 0.25;
 }
 
 /* Peça fixa (inicial do desafio): pino discreto no centro de cada bola. */
@@ -236,7 +236,7 @@ input {
   }
 }
 
-/* Peça que acompanha o dedo durante o arrasto, no tamanho do tabuleiro. */
+/* Peça que acompanha o dedo durante o arrasto, um pouco menor que no tabuleiro (DRAG_SCALE). */
 .floating-piece {
   position: fixed;
   z-index: 5;
@@ -726,7 +726,8 @@ input {
 
   .modal,
   .completion,
-  .piece--shake {
+  .piece--shake,
+  .piece--pressing {
     animation: none;
   }
 }
