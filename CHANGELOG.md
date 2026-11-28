@@ -6,6 +6,17 @@ então é escrito para quem joga: frases curtas, em pt-BR, sem detalhes técnico
 Cada merge na `main` gera uma versão nova ([SemVer](https://semver.org/lang/pt-BR/)).
 As regras para manter este arquivo estão no [`AGENTS.md`](AGENTS.md), seção "Changelog e versões".
 
+## [0.4.0] - 2026-11-28
+
+### Novidades
+
+- Agora dá para montar o tabuleiro: arraste as peças da coluna à esquerda até o lugar delas.
+- Enquanto você arrasta, os buracos de destino acendem: claros se a peça cabe, vermelhos se não cabe.
+- Toque numa peça para girá-la. Os novos botões Girar e Espelhar agem sobre a peça selecionada.
+- Arraste uma peça para fora do tabuleiro para devolvê-la à coluna de peças, no mesmo lugar de antes.
+- A peça do botão aleatório fica fixa, como ponto de partida do desafio.
+- Ao completar o tabuleiro, o tempo e os movimentos aparecem na tela e ficam salvos no histórico.
+
 ## [0.3.0] - 2026-11-28
 
 ### Melhorias

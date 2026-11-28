@@ -1,8 +1,12 @@
-import { useId } from 'preact/hooks';
-import { boardCells, centerColumns, columnSection } from '../core/board';
+import type { Ref } from 'preact';
+import { boardCells, type Cell, centerColumns, columnSection } from '../core/board';
 import type { Placement } from '../core/layout';
-import { PIECE_IDS } from '../core/pieces';
-import { mix, PIECE_COLORS, PIECE_NAMES } from './palette';
+import type { PieceId } from '../core/pieces';
+import { CELL, HOLE_R, PADDING, RIM } from './geometry';
+import { holeFill, PieceShape } from './PieceShape';
+
+/** Destaque dos buracos onde a peça arrastada cairia. */
+export type DropPreview = { cells: readonly Cell[]; valid: boolean };
 
 type BoardProps = {
   rows: number;
@@ -10,64 +14,26 @@ type BoardProps = {
   placements?: readonly Placement[];
   /** Classe extra (ex.: `board--mini` para a miniatura do histórico). */
   class?: string;
+  preview?: DropPreview | null;
+  selected?: PieceId | null;
+  locked?: PieceId | null;
+  /** Peça sendo arrastada: some do tabuleiro enquanto acompanha o dedo. */
+  hidden?: PieceId | null;
+  shake?: PieceId | null;
+  onPiecePointerDown?: (piece: PieceId, event: PointerEvent) => void;
+  svgRef?: Ref<SVGSVGElement>;
 };
-
-/*
- * Geometria (unidades do viewBox). Regras de alinhamento:
- * - O passo entre furos é uniforme em todo o tabuleiro (as peças atravessam as seções).
- * - A borda do painel central passa exatamente no meio do vão entre furos, então a folga
- *   entre a borda e os furos é igual nos quatro lados: (CELL - 2 * HOLE_R) / 2.
- * - Os cantos arredondados são concêntricos aos furos dos cantos: raio = distância do
- *   centro do furo do canto até a borda.
- */
-const CELL = 10;
-const HOLE_R = 3.9;
-const BALL_R = 4.75;
-const LINK_WIDTH = 2.6;
-/** Margem entre a grade de células e a borda externa do tabuleiro. */
-const PADDING = 3;
-/** Espessura da borda externa, desenhada inteira dentro do viewBox. */
-const RIM = 0.6;
 
 const cx = (col: number) => PADDING + col * CELL + CELL / 2;
 const cy = (row: number) => PADDING + row * CELL + CELL / 2;
 
-/** Gradientes compartilhados: buracos (laterais brilhantes, centrais foscos) e uma bola por cor. */
-function Defs({ ids }: { ids: string }) {
-  return (
-    <defs>
-      <radialGradient id={`${ids}hole-side`} cx="58%" cy="66%" r="62%">
-        <stop offset="0%" stop-color="#3a3a40" />
-        <stop offset="55%" stop-color="#25252a" />
-        <stop offset="100%" stop-color="#0e0e10" />
-      </radialGradient>
-      <radialGradient id={`${ids}hole-center`} cx="55%" cy="62%" r="65%">
-        <stop offset="0%" stop-color="#2c2c30" />
-        <stop offset="70%" stop-color="#202023" />
-        <stop offset="100%" stop-color="#121214" />
-      </radialGradient>
-      {PIECE_IDS.map((id) => {
-        const base = PIECE_COLORS[id];
-        return (
-          <radialGradient key={id} id={`${ids}ball-${id}`} cx="36%" cy="32%" r="72%">
-            <stop offset="0%" stop-color={mix(base, '#ffffff', 0.7)} />
-            <stop offset="22%" stop-color={mix(base, '#ffffff', 0.18)} />
-            <stop offset="62%" stop-color={base} />
-            <stop offset="100%" stop-color={mix(base, '#000000', 0.45)} />
-          </radialGradient>
-        );
-      })}
-    </defs>
-  );
-}
-
-function Hole({ row, col, ids }: { row: number; col: number; ids: string }) {
+function Hole({ row, col }: { row: number; col: number }) {
   const section = columnSection(col);
   const x = cx(col);
   const y = cy(row);
   return (
     <g class={`board__hole board__hole--${section}`}>
-      <circle cx={x} cy={y} r={HOLE_R} fill={`url(#${ids}hole-${section})`} />
+      <circle cx={x} cy={y} r={HOLE_R} fill={holeFill(section)} />
       {section === 'side' && (
         <ellipse
           cx={x - 1.3}
@@ -83,59 +49,30 @@ function Hole({ row, col, ids }: { row: number; col: number; ids: string }) {
   );
 }
 
-function Piece({ placement, ids }: { placement: Placement; ids: string }) {
-  const { piece, cells } = placement;
-  const occupied = new Set(cells.map((c) => `${c.row},${c.col}`));
-  const linkColor = mix(PIECE_COLORS[piece], '#000000', 0.15);
-  const links = cells.flatMap(({ row, col }) =>
-    [
-      [row, col + 1],
-      [row + 1, col],
-    ]
-      .filter(([r, c]) => occupied.has(`${r},${c}`))
-      .map(([r = 0, c = 0]) => (
-        <line
-          key={`${row},${col}-${r},${c}`}
-          x1={cx(col)}
-          y1={cy(row)}
-          x2={cx(c)}
-          y2={cy(r)}
-          stroke={linkColor}
-          stroke-width={LINK_WIDTH}
-        />
-      )),
-  );
-  return (
-    <g class="piece" data-piece={piece}>
-      <title>{`Peça ${PIECE_NAMES[piece]}`}</title>
-      {links}
-      {cells.map(({ row, col }) => (
-        <circle
-          key={`${row},${col}`}
-          cx={cx(col)}
-          cy={cy(row)}
-          r={BALL_R}
-          fill={`url(#${ids}ball-${piece})`}
-        />
-      ))}
-    </g>
-  );
-}
-
-export function Board({ rows, cols, placements = [], class: extraClass }: BoardProps) {
-  // Prefixo único dos ids de gradiente: permite vários tabuleiros na mesma página.
-  const ids = `b${useId()}-`;
+export function Board({
+  rows,
+  cols,
+  placements = [],
+  class: extraClass,
+  preview,
+  selected,
+  locked,
+  hidden,
+  shake,
+  onPiecePointerDown,
+  svgRef,
+}: BoardProps) {
   const width = cols * CELL + PADDING * 2;
   const height = rows * CELL + PADDING * 2;
   const center = centerColumns();
   return (
     <svg
+      ref={svgRef}
       class={extraClass ? `board ${extraClass}` : 'board'}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={`Tabuleiro ${rows} por ${cols}`}
     >
-      <Defs ids={ids} />
       <rect
         class="board__surface"
         x={RIM / 2}
@@ -154,11 +91,34 @@ export function Board({ rows, cols, placements = [], class: extraClass }: BoardP
         rx={CELL / 2}
       />
       {boardCells(rows, cols).map(({ row, col }) => (
-        <Hole key={`${row}-${col}`} row={row} col={col} ids={ids} />
+        <Hole key={`${row}-${col}`} row={row} col={col} />
       ))}
-      {placements.map((p) => (
-        <Piece key={p.piece} placement={p} ids={ids} />
+      {preview?.cells.map(({ row, col }) => (
+        <circle
+          key={`preview-${row},${col}`}
+          class={`board__preview ${preview.valid ? 'board__preview--valid' : 'board__preview--invalid'}`}
+          cx={cx(col)}
+          cy={cy(row)}
+          r={HOLE_R}
+        />
       ))}
+      {placements
+        .filter((p) => p.piece !== hidden)
+        .map((p) => (
+          <PieceShape
+            key={p.piece}
+            piece={p.piece}
+            cells={p.cells}
+            x={PADDING}
+            y={PADDING}
+            selected={p.piece === selected}
+            locked={p.piece === locked}
+            shake={p.piece === shake}
+            onPointerDown={
+              onPiecePointerDown ? (event) => onPiecePointerDown(p.piece, event) : undefined
+            }
+          />
+        ))}
     </svg>
   );
 }

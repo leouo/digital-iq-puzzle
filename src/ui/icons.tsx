@@ -60,6 +60,25 @@ export function SettingsIcon(props: IconProps) {
   );
 }
 
+export function RotateIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+      <path d="M19.5 4.5v4h-4" />
+    </Svg>
+  );
+}
+
+export function FlipIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 3.5v17" stroke-dasharray="2 2.2" />
+      <path d="M9 7 4 17h5V7z" />
+      <path d="M15 7l5 10h-5V7z" />
+    </Svg>
+  );
+}
+
 export function CloseIcon(props: IconProps) {
   return (
     <Svg {...props}>

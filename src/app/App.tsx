@@ -1,16 +1,27 @@
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import changelogMarkdown from '../../CHANGELOG.md?raw';
-import { BOARD_COLS, BOARD_ROWS } from '../core/board';
 import { parseChangelog } from '../core/changelog';
-import type { Placement } from '../core/layout';
+import {
+  flipPiece,
+  type GameState,
+  newGame,
+  type Pose,
+  placePiece,
+  removePiece,
+  rotatePiece,
+  toLayout,
+} from '../core/game';
+import type { PieceId } from '../core/pieces';
 import { randomStart } from '../core/random';
-import { Board } from '../ui/Board';
+import { CompletionCard } from '../ui/CompletionCard';
 import { Controls } from '../ui/Controls';
+import { GameArea } from '../ui/GameArea';
 import { HistoryPanel } from '../ui/HistoryPanel';
 import { Modal } from '../ui/Modal';
+import { SharedDefs } from '../ui/PieceShape';
 import { RotateHint } from '../ui/RotateHint';
 import { SettingsPanel } from '../ui/SettingsPanel';
-import { loadHistory } from './history';
+import { addHistoryEntry, loadHistory } from './history';
 import { applyTheme, loadSettings, type Settings, saveSettings } from './settings';
 
 const RELEASES = parseChangelog(changelogMarkdown);
@@ -18,36 +29,110 @@ const RELEASES = parseChangelog(changelogMarkdown);
 /** Tela aberta por cima do jogo (modal em tela cheia), se houver. */
 type OpenScreen = 'settings' | 'history' | null;
 
+/** Vibração curta de confirmação (Android; o iOS não suporta e ignora). */
+const haptic = () => navigator.vibrate?.(8);
+
 export function App() {
-  // O tabuleiro abre vazio; o botão aleatório coloca a peça inicial.
-  const [placements, setPlacements] = useState<Placement[]>([]);
+  // O tabuleiro abre vazio, com todas as peças na coluna à esquerda.
+  const [game, setGame] = useState<GameState>(() => newGame());
+  const [selected, setSelected] = useState<PieceId | null>(null);
+  const [shake, setShake] = useState<PieceId | null>(null);
+  const [showCompletion, setShowCompletion] = useState(false);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [openScreen, setOpenScreen] = useState<OpenScreen>(null);
   const history = useMemo(() => (openScreen === 'history' ? loadHistory() : []), [openScreen]);
+  const recorded = useRef<number | null>(null);
 
   useEffect(() => {
     applyTheme(settings.theme);
     saveSettings(settings);
   }, [settings]);
 
+  // Tabuleiro completo: registra no histórico (uma vez por partida) e mostra o aviso.
+  useEffect(() => {
+    const { completedAt, startedAt } = game;
+    if (completedAt === null || recorded.current === completedAt) return;
+    recorded.current = completedAt;
+    addHistoryEntry({
+      id: `${completedAt}-${Math.random().toString(36).slice(2, 8)}`,
+      completedAt: new Date(completedAt).toISOString(),
+      durationMs: completedAt - (startedAt ?? completedAt),
+      moves: game.moves,
+      layout: toLayout(game),
+    });
+    setSelected(null);
+    setShowCompletion(true);
+  }, [game]);
+
   const updateSettings = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
   const closeScreen = useCallback(() => setOpenScreen(null), []);
 
+  const startGame = (next: GameState) => {
+    setGame(next);
+    setSelected(null);
+    setShowCompletion(false);
+  };
+
+  const flashShake = (piece: PieceId) => {
+    setShake(piece);
+    window.setTimeout(() => setShake((s) => (s === piece ? null : s)), 400);
+  };
+
+  /** Gira ou espelha; no tabuleiro sem espaço para a nova orientação, a peça "treme". */
+  const transform = (piece: PieceId, action: typeof rotatePiece) => {
+    const next = action(game, piece, Date.now());
+    if (next === game && game.poses[piece]) flashShake(piece);
+    setGame(next);
+  };
+
+  const canTransform = selected !== null && selected !== game.locked && game.completedAt === null;
+
   return (
     <>
+      <SharedDefs />
       <RotateHint />
       {/* Com uma tela aberta, o jogo fica inerte (sem foco nem leitura por trás do modal). */}
       <main class="app" inert={openScreen !== null}>
         {/* Título só para leitores de tela: a tela é toda do tabuleiro. */}
         <h1 class="visually-hidden">IQ Puzzle</h1>
-        <Board rows={BOARD_ROWS} cols={BOARD_COLS} placements={placements} />
+        <GameArea
+          game={game}
+          selected={selected}
+          shake={shake}
+          onPlace={(piece: PieceId, pose: Pose) => {
+            const next = placePiece(game, piece, pose, Date.now());
+            if (next !== game) haptic();
+            setGame(next);
+            setSelected(piece);
+          }}
+          onRemove={(piece) => {
+            setGame(removePiece(game, piece));
+            setSelected(piece);
+          }}
+          onTap={(piece) => {
+            setSelected(piece);
+            transform(piece, rotatePiece);
+          }}
+          onLockedTap={flashShake}
+        />
         <Controls
-          canClear={placements.length > 0}
-          onClear={() => setPlacements([])}
-          onRandom={() => setPlacements([randomStart(settings.randomPiece, Math.random)])}
+          canTransform={canTransform}
+          onRotate={() => selected && transform(selected, rotatePiece)}
+          onFlip={() => selected && transform(selected, flipPiece)}
+          canClear={Object.keys(game.poses).length > 0}
+          onClear={() => startGame(newGame())}
+          onRandom={() => startGame(newGame(randomStart(settings.randomPiece, Math.random)))}
           onHistory={() => setOpenScreen('history')}
           onSettings={() => setOpenScreen('settings')}
         />
+        {showCompletion && game.completedAt !== null && (
+          <CompletionCard
+            durationMs={game.completedAt - (game.startedAt ?? game.completedAt)}
+            moves={game.moves}
+            onNewGame={() => startGame(newGame(randomStart(settings.randomPiece, Math.random)))}
+            onClose={() => setShowCompletion(false)}
+          />
+        )}
       </main>
 
       {openScreen === 'settings' && (
