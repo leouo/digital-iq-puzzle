@@ -65,8 +65,9 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
   - `--board-w`: o tabuleiro ocupa o que sobra da largura, limitado pela altura livre.
   - `--cell-px`: uma célula do tabuleiro em px.
 - A distribuição das peças nas 2 colunas (`TRAY_COLUMNS`) é calculada uma vez para o conjunto
-  completo, com as peças em pé, equilibrando a altura. Peças colocadas deixam o lugar reservado,
-  para nada mudar de posição nem de tamanho durante a partida.
+  completo, com as peças em pé, equilibrando a altura. Cada lugar (`.tray__slot`) tem tamanho fixo:
+  largura da coluna (3 células) e altura da peça em pé. Girar uma peça na coluna ou colocá-la no
+  tabuleiro não muda o lugar, então nada muda de posição nem de tamanho durante a partida.
 - Em celular deitado, margens e botões ficam menores.
 - Configurações, histórico e qualquer tela nova abrem num **modal em tela cheia** (`ui/Modal.tsx`):
   cabeçalho com título e botão ×, conteúdo rolável com largura máxima de 40rem, centralizado.

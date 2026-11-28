@@ -50,8 +50,10 @@ type TrayProps = {
 /**
  * Coluna de peças à esquerda do tabuleiro: as peças ainda não colocadas, em miniatura e em pé,
  * em 2 colunas. O tamanho de uma célula vem da variável CSS `--tray-cell`.
- * Cada peça tem um lugar fixo: colocada no tabuleiro, o lugar fica vazio (reservado), então as
- * outras não mudam de posição. Uma peça girada mais larga que a coluna é reduzida para caber.
+ * Cada peça tem um lugar de tamanho fixo: o da peça em pé (sua orientação mais alta), com a
+ * largura da coluna. Girar a peça ou colocá-la no tabuleiro não muda o tamanho do lugar, então as
+ * outras peças nunca mudam de posição. A peça fica centralizada no lugar e, se girada ficar mais
+ * larga que a coluna, é reduzida para caber.
  */
 export function Tray({ pieces, selected, hidden, onPiecePointerDown }: TrayProps) {
   const orientationOf = new Map(pieces.map((p) => [p.piece, p.orientation]));
@@ -60,29 +62,30 @@ export function Tray({ pieces, selected, hidden, onPiecePointerDown }: TrayProps
       {TRAY_COLUMNS.map((column) => (
         <ul key={column.join()} class="tray__column">
           {column.map((piece) => {
+            const slot = shapeSize(piece, trayDefaultOrientation(piece));
+            const slotStyle = {
+              width: `calc(var(--tray-cell) * ${TRAY_SLOT_COLS})`,
+              height: `calc(var(--tray-cell) * ${slot.rows})`,
+            };
             const orientation = orientationOf.get(piece);
             if (orientation === undefined) {
-              const empty = shapeSize(piece, trayDefaultOrientation(piece));
               return (
                 <li
                   key={piece}
                   class="tray__slot tray__slot--empty"
                   aria-hidden="true"
-                  style={{
-                    width: `calc(var(--tray-cell) * ${empty.cols})`,
-                    height: `calc(var(--tray-cell) * ${empty.rows})`,
-                  }}
+                  style={slotStyle}
                 />
               );
             }
             const { rows, cols } = shapeSize(piece, orientation);
-            const scale = Math.min(1, TRAY_SLOT_COLS / cols);
+            const scale = Math.min(1, TRAY_SLOT_COLS / cols, slot.rows / rows);
             const cells = ORIENTATIONS[piece][orientation] ?? [];
             return (
               <li
                 key={piece}
                 class="tray__slot"
-                style={{ visibility: piece === hidden ? 'hidden' : undefined }}
+                style={{ ...slotStyle, visibility: piece === hidden ? 'hidden' : undefined }}
               >
                 <svg
                   class="tray__piece"

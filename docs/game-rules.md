@@ -68,7 +68,9 @@ JJKKKKIIILL
   em pé, divididas em 2 colunas.
   - Cada peça tem um lugar fixo na coluna. Quando vai para o tabuleiro, o lugar dela fica vazio, e as
     outras não mudam de posição; se voltar, ela reaparece no mesmo lugar.
-  - Uma peça girada que fique mais larga que a coluna aparece reduzida, para caber.
+  - Cada lugar tem tamanho fixo (o da peça em pé): girar uma peça na coluna não move as outras.
+    A peça girada fica centralizada no lugar dela e, se ficar mais larga que a coluna, aparece
+    reduzida para caber.
   - A largura da coluna não muda durante a partida, então o tabuleiro também não muda de tamanho.
 
 ### Mover peças

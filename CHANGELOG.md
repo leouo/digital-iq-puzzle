@@ -6,6 +6,12 @@ então é escrito para quem joga: frases curtas, em pt-BR, sem detalhes técnico
 Cada merge na `main` gera uma versão nova ([SemVer](https://semver.org/lang/pt-BR/)).
 As regras para manter este arquivo estão no [`AGENTS.md`](AGENTS.md), seção "Changelog e versões".
 
+## [0.5.1] - 2026-11-28
+
+### Correções
+
+- Girar uma peça na coluna à esquerda não move mais as outras peças de lugar.
+
 ## [0.5.0] - 2026-11-28
 
 ### Novidades

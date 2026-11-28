@@ -268,8 +268,12 @@ input {
   list-style: none;
 }
 
+/* Lugar de tamanho fixo (ver Tray.tsx); a peça fica centralizada dentro dele. */
 .tray__slot {
   display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
 }
 
 .tray__piece {
