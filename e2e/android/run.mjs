@@ -87,7 +87,7 @@ async function dismissChromeFirstRun() {
         console.log('Dismissed Chrome first-run sign-in');
         return true;
       }
-      return hierarchy.includes('package="com.android.chrome"') && !hierarchy.includes('fre_pager');
+      return hierarchy.includes('com.android.chrome:id/url_bar');
     },
     'Chrome startup screen',
     15_000,
