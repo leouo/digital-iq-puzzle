@@ -10,6 +10,7 @@ dev-dist/
 coverage/
 playwright-report/
 test-results/
+artifacts/e2e/
 
 # Ambiente
 .env
