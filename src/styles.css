@@ -433,6 +433,25 @@ input {
   border-bottom: 1px solid var(--border);
 }
 
+/* "Voltar" no lugar do × (telas com navegação interna, ex.: detalhe do histórico). */
+.modal__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem 0 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.modal__back:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+
 .modal__header h2 {
   margin: 0;
   font-size: 1.125rem;
@@ -614,19 +633,6 @@ input {
   gap: 1rem;
 }
 
-.link-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  align-self: flex-start;
-  min-height: 2.75rem;
-  padding: 0 0.5rem 0 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -651,10 +657,6 @@ input {
     align-items: center;
   }
 
-  .history-detail .link-button {
-    grid-column: 1 / -1;
-  }
-
   .history-detail .stats {
     grid-template-columns: 1fr;
   }
@@ -663,7 +665,7 @@ input {
 /* ───────────── Foco visível (teclado) ───────────── */
 .control:focus-visible:not(:disabled),
 .icon-button:focus-visible,
-.link-button:focus-visible,
+.modal__back:focus-visible,
 .history-item:focus-visible,
 .swatch:has(input:focus-visible),
 .segmented__option:has(input:focus-visible) {

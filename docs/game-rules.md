@@ -133,7 +133,8 @@ fazendo o movimento.
 ### Histórico
 
 - Lista as partidas concluídas, da mais recente para a mais antiga: data, tempo e movimentos.
-- Ao tocar numa, mostra o tabuleiro final em miniatura, a data, o tempo e os movimentos.
+- Ao tocar numa, mostra o tabuleiro final em miniatura, a data, o tempo e os movimentos. No detalhe,
+  o botão do cabeçalho vira **Voltar** (no lugar do ×) e volta para a lista; Esc também volta.
 - Cada tabuleiro completo é gravado automaticamente, com `completedAt`, `durationMs`, `moves` e o
   layout final (`core/history.ts`).
 

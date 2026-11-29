@@ -72,6 +72,9 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 - Configurações, histórico e qualquer tela nova abrem num **modal em tela cheia** (`ui/Modal.tsx`):
   cabeçalho com título e botão ×, conteúdo rolável com largura máxima de 40rem, centralizado.
   Fecha com × ou Esc, e o foco volta para o botão que abriu.
+- Telas com navegação interna passam `onBack` ao `Modal`: o botão do cabeçalho vira "Voltar" (no
+  lugar do ×) e Esc volta em vez de fechar. Ex.: o detalhe do histórico, cujo registro aberto é
+  controlado pelo `App.tsx` (`historyEntry`).
 - Enquanto um modal está aberto, o `<main>` do jogo recebe `inert`: nada por trás dele recebe foco
   ou é lido por leitores de tela. Novas telas devem seguir o mesmo padrão: um valor a mais em
   `OpenScreen` (`App.tsx`) renderizado dentro de `<Modal>`.

@@ -40,6 +40,8 @@ export function App() {
   const [showCompletion, setShowCompletion] = useState(false);
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [openScreen, setOpenScreen] = useState<OpenScreen>(null);
+  /** Registro do histórico aberto no detalhe (o modal mostra "Voltar" no lugar do ×). */
+  const [historyEntry, setHistoryEntry] = useState<string | null>(null);
   const history = useMemo(() => (openScreen === 'history' ? loadHistory() : []), [openScreen]);
   const recorded = useRef<number | null>(null);
 
@@ -65,7 +67,10 @@ export function App() {
   }, [game]);
 
   const updateSettings = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
-  const closeScreen = useCallback(() => setOpenScreen(null), []);
+  const closeScreen = useCallback(() => {
+    setOpenScreen(null);
+    setHistoryEntry(null);
+  }, []);
 
   const startGame = (next: GameState) => {
     setGame(next);
@@ -148,8 +153,12 @@ export function App() {
         </Modal>
       )}
       {openScreen === 'history' && (
-        <Modal title="Histórico" onClose={closeScreen}>
-          <HistoryPanel entries={history} />
+        <Modal
+          title="Histórico"
+          onClose={closeScreen}
+          onBack={historyEntry ? () => setHistoryEntry(null) : undefined}
+        >
+          <HistoryPanel entries={history} selectedId={historyEntry} onSelect={setHistoryEntry} />
         </Modal>
       )}
     </>

@@ -6,6 +6,12 @@ então é escrito para quem joga: frases curtas, em pt-BR, sem detalhes técnico
 Cada merge na `main` gera uma versão nova ([SemVer](https://semver.org/lang/pt-BR/)).
 As regras para manter este arquivo estão no [`AGENTS.md`](AGENTS.md), seção "Changelog e versões".
 
+## [0.7.0] - 2026-11-28
+
+### Melhorias
+
+- No detalhe do histórico, o botão Voltar fica no canto do cabeçalho, no lugar do botão de fechar.
+
 ## [0.6.0] - 2026-11-28
 
 ### Melhorias

@@ -75,6 +75,23 @@ describe('<Modal />', () => {
     fireEvent.click(getByLabelText('Fechar'));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it('com onBack, mostra "Voltar" no lugar do × e Esc volta em vez de fechar', () => {
+    const onClose = vi.fn();
+    const onBack = vi.fn();
+    const { getByRole, queryByLabelText } = render(
+      <Modal title="Teste" onClose={onClose} onBack={onBack}>
+        detalhe
+      </Modal>,
+    );
+    expect(queryByLabelText('Fechar')).toBeNull();
+    const back = getByRole('button', { name: 'Voltar' });
+    expect(back.closest('.modal__header')).not.toBeNull();
+    fireEvent.click(back);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onBack).toHaveBeenCalledTimes(2);
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
 
 describe('<SettingsPanel />', () => {
@@ -118,16 +135,28 @@ describe('<HistoryPanel />', () => {
   };
 
   it('mostra um aviso quando não há partidas', () => {
-    const { getByText } = render(<HistoryPanel entries={[]} />);
+    const { getByText } = render(
+      <HistoryPanel entries={[]} selectedId={null} onSelect={vi.fn()} />,
+    );
     expect(getByText(/Nenhum tabuleiro concluído ainda/)).toBeTruthy();
   });
 
-  it('lista as partidas e abre o detalhe com tabuleiro, tempo e movimentos', () => {
-    const { getByText, getByRole, container } = render(<HistoryPanel entries={[entry]} />);
+  it('lista as partidas e pede para abrir uma ao tocar', () => {
+    const onSelect = vi.fn();
+    const { getByText, container } = render(
+      <HistoryPanel entries={[entry]} selectedId={null} onSelect={onSelect} />,
+    );
     fireEvent.click(getByText('2:05 · 1 movimento'));
+    expect(onSelect).toHaveBeenCalledWith('1');
+    expect(container.querySelector('.board--mini')).toBeNull();
+  });
+
+  it('mostra o detalhe com tabuleiro, tempo e movimentos, sem "Voltar" no conteúdo', () => {
+    const { getByText, queryByRole, container } = render(
+      <HistoryPanel entries={[entry]} selectedId="1" onSelect={vi.fn()} />,
+    );
     expect(container.querySelectorAll('.board--mini .piece')).toHaveLength(12);
     expect(getByText('2:05')).toBeTruthy();
-    fireEvent.click(getByRole('button', { name: 'Voltar' }));
-    expect(container.querySelector('.board--mini')).toBeNull();
+    expect(queryByRole('button', { name: 'Voltar' })).toBeNull();
   });
 });

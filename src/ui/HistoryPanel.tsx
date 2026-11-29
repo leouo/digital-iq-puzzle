@@ -1,19 +1,24 @@
-import { useState } from 'preact/hooks';
 import { BOARD_COLS, BOARD_ROWS } from '../core/board';
 import { formatDuration, type HistoryEntry } from '../core/history';
 import { parseLayout } from '../core/layout';
 import { Board } from './Board';
-import { BackIcon } from './icons';
 
-type HistoryPanelProps = { entries: readonly HistoryEntry[] };
+type HistoryPanelProps = {
+  entries: readonly HistoryEntry[];
+  /** Registro aberto no detalhe (controlado por quem renderiza, que mostra "Voltar" no cabeçalho). */
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+};
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 const movesLabel = (moves: number) => `${moves} ${moves === 1 ? 'movimento' : 'movimentos'}`;
 
-/** Lista de partidas concluídas; ao tocar numa, mostra o tabuleiro final, o tempo e os movimentos. */
-export function HistoryPanel({ entries }: HistoryPanelProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+/**
+ * Lista de partidas concluídas; ao tocar numa, mostra o tabuleiro final, o tempo e os movimentos.
+ * O "Voltar" do detalhe fica no cabeçalho do modal (ver `Modal` → `onBack`).
+ */
+export function HistoryPanel({ entries, selectedId, onSelect }: HistoryPanelProps) {
   const selected = entries.find((e) => e.id === selectedId);
 
   if (selected) {
@@ -25,10 +30,6 @@ export function HistoryPanel({ entries }: HistoryPanelProps) {
     }
     return (
       <div class="history-detail">
-        <button type="button" class="link-button" onClick={() => setSelectedId(null)}>
-          <BackIcon size={18} />
-          Voltar
-        </button>
         <Board rows={BOARD_ROWS} cols={BOARD_COLS} placements={placements} class="board--mini" />
         <dl class="stats">
           <div>
@@ -61,7 +62,7 @@ export function HistoryPanel({ entries }: HistoryPanelProps) {
     <ul class="history-list">
       {entries.map((entry) => (
         <li key={entry.id}>
-          <button type="button" class="history-item" onClick={() => setSelectedId(entry.id)}>
+          <button type="button" class="history-item" onClick={() => onSelect(entry.id)}>
             <span>{dateFormat.format(new Date(entry.completedAt))}</span>
             <span class="muted">
               {`${formatDuration(entry.durationMs)} · ${movesLabel(entry.moves)}`}
