@@ -20,7 +20,7 @@ export default defineConfig({
         start_url: BASE,
         scope: BASE,
         display: 'standalone',
-        orientation: 'landscape',
+        orientation: 'any',
         background_color: '#0f172a',
         theme_color: '#0f172a',
         icons: [

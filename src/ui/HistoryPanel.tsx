@@ -1,53 +1,26 @@
-import { useState } from 'preact/hooks';
 import { BOARD_COLS, BOARD_ROWS } from '../core/board';
 import { formatDuration, type HistoryEntry } from '../core/history';
 import { parseLayout } from '../core/layout';
 import { Board } from './Board';
-import { BackIcon } from './icons';
 
 type HistoryPanelProps = { entries: readonly HistoryEntry[] };
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
-const movesLabel = (moves: number) => `${moves} ${moves === 1 ? 'movimento' : 'movimentos'}`;
-
-/** Lista de partidas concluídas; ao tocar numa, mostra o tabuleiro final, o tempo e os movimentos. */
-export function HistoryPanel({ entries }: HistoryPanelProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = entries.find((e) => e.id === selectedId);
-
-  if (selected) {
-    let placements: ReturnType<typeof parseLayout> = [];
-    try {
-      placements = parseLayout(selected.layout);
-    } catch {
-      // Registro antigo ou corrompido: mostra só os dados, com o tabuleiro vazio.
-    }
-    return (
-      <div class="history-detail">
-        <button type="button" class="link-button" onClick={() => setSelectedId(null)}>
-          <BackIcon size={18} />
-          Voltar
-        </button>
-        <Board rows={BOARD_ROWS} cols={BOARD_COLS} placements={placements} class="board--mini" />
-        <dl class="stats">
-          <div>
-            <dt>Concluído em</dt>
-            <dd>{dateFormat.format(new Date(selected.completedAt))}</dd>
-          </div>
-          <div>
-            <dt>Tempo</dt>
-            <dd>{formatDuration(selected.durationMs)}</dd>
-          </div>
-          <div>
-            <dt>Movimentos</dt>
-            <dd>{selected.moves}</dd>
-          </div>
-        </dl>
-      </div>
-    );
+/** Peças do tabuleiro final; registro antigo ou corrompido mostra o tabuleiro vazio. */
+function finalPlacements(entry: HistoryEntry) {
+  try {
+    return parseLayout(entry.layout);
+  } catch {
+    return [];
   }
+}
 
+/**
+ * Partidas concluídas, da mais recente para a mais antiga. Cada uma já mostra o tabuleiro
+ * resolvido em miniatura, a data, o tempo e os movimentos (sem tela de detalhe).
+ */
+export function HistoryPanel({ entries }: HistoryPanelProps) {
   if (entries.length === 0) {
     return (
       <p class="muted empty">
@@ -58,17 +31,31 @@ export function HistoryPanel({ entries }: HistoryPanelProps) {
   }
 
   return (
-    <ul class="history-list">
+    <ol class="history-list">
       {entries.map((entry) => (
-        <li key={entry.id}>
-          <button type="button" class="history-item" onClick={() => setSelectedId(entry.id)}>
-            <span>{dateFormat.format(new Date(entry.completedAt))}</span>
-            <span class="muted">
-              {`${formatDuration(entry.durationMs)} · ${movesLabel(entry.moves)}`}
-            </span>
-          </button>
+        <li key={entry.id} class="history-card">
+          <Board
+            rows={BOARD_ROWS}
+            cols={BOARD_COLS}
+            placements={finalPlacements(entry)}
+            class="board--mini"
+          />
+          <dl class="stats">
+            <div>
+              <dt>Concluído em</dt>
+              <dd>{dateFormat.format(new Date(entry.completedAt))}</dd>
+            </div>
+            <div>
+              <dt>Tempo</dt>
+              <dd>{formatDuration(entry.durationMs)}</dd>
+            </div>
+            <div>
+              <dt>Movimentos</dt>
+              <dd>{entry.moves}</dd>
+            </div>
+          </dl>
         </li>
       ))}
-    </ul>
+    </ol>
   );
 }

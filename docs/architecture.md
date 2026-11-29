@@ -46,8 +46,8 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 | `ui/Controls.tsx`               | Coluna de botões: ações gerais e, por último, girar/espelhar a peça selecionada  |
 | `ui/Modal.tsx`                  | Tela modal em tela cheia (base de configurações, histórico e futuras telas)      |
 | `ui/SettingsPanel.tsx`          | Peça do aleatório, tema e novidades                                              |
-| `ui/HistoryPanel.tsx`           | Lista de partidas concluídas e detalhe com miniatura do tabuleiro                |
-| `ui/RotateHint.tsx`             | Aviso para girar o celular                                                       |
+| `ui/HistoryPanel.tsx`           | Lista de partidas concluídas, cada uma com a miniatura do tabuleiro e os dados   |
+| `ui/svgFrame.ts`                | Conversão tela ↔ coordenadas do SVG, considerando giros CSS (celular em pé)      |
 | `app/App.tsx`                   | Estado da tela: partida, peça selecionada, tela aberta, gravação no histórico    |
 | `app/storage.ts`                | Único acesso ao `localStorage`, com versão e leitura tolerante                   |
 | `app/settings.ts`               | Configurações persistidas e aplicação do tema                                    |
@@ -128,13 +128,17 @@ As regras de escrita estão no `AGENTS.md`, seção "Changelog e versões".
 ## PWA
 
 - O `vite-plugin-pwa` gera o manifest e o service worker (configuração em `vite.config.ts`).
-- Orientação: o jogo é só horizontal.
-  - Android: o manifest declara `orientation: 'landscape'`, e o app instalado abre travado na horizontal.
-  - iOS: o sistema ignora essa configuração e não permite travar a tela por código.
-  - Em celulares na vertical (`orientation: portrait` + `pointer: coarse`), o CSS esconde o jogo e
-    mostra o aviso `RotateHint` ("Gire o celular para jogar"). Isso vale para iPhone e para o navegador comum.
-  - Na horizontal, o tabuleiro ocupa o maior tamanho que cabe na largura e na altura da tela, descontadas
-    a margem mínima (`--pad` em `styles.css`) e as áreas seguras do aparelho.
+- Orientação: o jogo funciona deitado e em pé (o manifest declara `orientation: 'any'`).
+  - Deitado: coluna de peças, tabuleiro e controles lado a lado (seção **Layout da tela**).
+  - Em pé (`orientation: portrait` + `pointer: coarse`): a mesma área do jogo (`.play`) é girada 90°
+    no sentido horário dentro de `.play-frame`, que reserva o espaço com largura e altura trocadas.
+    A coluna de peças fica em cima, o tabuleiro em pé ocupando a altura, e os controles numa linha
+    embaixo. As variáveis `--avail-w`/`--avail-h` trocam de eixo, então as contas de tamanho são
+    as mesmas.
+  - O arrasto funciona nas duas orientações porque o `GameArea` converte coordenadas com
+    `svgFrame()` (matriz `getScreenCTM()`, que inclui o giro CSS), e a peça arrastada é desenhada
+    girada como o tabuleiro. Ela fica fora de `.play`: dentro de um elemento girado,
+    `position: fixed` passaria a ser relativo a ele.
 - Com `registerType: 'autoUpdate'`, uma nova versão é ativada automaticamente na próxima abertura.
 - Os ícones são gerados por `pnpm icons` a partir de `public/favicon.svg`.
 - O iOS não tem prompt de instalação. A instalação é manual, pelo menu _Compartilhar_.

@@ -12,8 +12,9 @@ import {
 } from '../core/game';
 import { PIECE_IDS, type PieceId } from '../core/pieces';
 import { Board, type DropPreview } from './Board';
-import { BOARD_VIEW_W, CELL, PADDING } from './geometry';
+import { CELL, PADDING } from './geometry';
 import { PieceShape } from './PieceShape';
+import { rotateVector, svgFrame } from './svgFrame';
 import { TRAY_HEIGHT_CELLS, TRAY_SLOT_COLS, Tray } from './Tray';
 
 type GameAreaProps = {
@@ -53,14 +54,19 @@ type Drag = {
   y: number;
 };
 
-/** Medidas do tabuleiro na tela, em px. */
+/**
+ * Medidas do tabuleiro na tela. Funciona com a área do jogo girada (celular em pé): `angle` é o
+ * giro do tabuleiro na tela, e `toCell` converte um ponto da tela em células (linha, coluna).
+ */
 function boardMetrics(svg: SVGSVGElement) {
-  const rect = svg.getBoundingClientRect();
-  const scale = rect.width / BOARD_VIEW_W;
+  const frame = svgFrame(svg);
   return {
-    cellPx: CELL * scale,
-    originX: rect.left + PADDING * scale,
-    originY: rect.top + PADDING * scale,
+    cellPx: CELL * frame.scale,
+    angle: frame.angle,
+    toCell: (x: number, y: number) => {
+      const local = frame.toLocal(x, y);
+      return { row: (local.y - PADDING) / CELL, col: (local.x - PADDING) / CELL };
+    },
   };
 }
 
@@ -121,15 +127,12 @@ export function GameArea({
     const pose = game.poses[piece];
     const svg = boardRef.current;
     if (!pose || !svg) return;
-    const m = boardMetrics(svg);
+    const at = boardMetrics(svg).toCell(event.clientX, event.clientY);
     startDrag(
       piece,
       event,
       'board',
-      {
-        row: (event.clientY - m.originY) / m.cellPx - pose.row,
-        col: (event.clientX - m.originX) / m.cellPx - pose.col,
-      },
+      { row: at.row - pose.row, col: at.col - pose.col },
       pose.orientation,
     );
   };
@@ -137,19 +140,9 @@ export function GameArea({
   const onTrayPiecePointerDown = (piece: PieceId, event: PointerEvent, svg: SVGSVGElement) => {
     if (drag) return;
     const orientation = game.trayOrientation[piece];
-    const { cols } = shapeSize(piece, orientation);
-    const rect = svg.getBoundingClientRect();
-    const trayCellPx = rect.width / cols;
-    startDrag(
-      piece,
-      event,
-      'tray',
-      {
-        row: (event.clientY - rect.top) / trayCellPx,
-        col: (event.clientX - rect.left) / trayCellPx,
-      },
-      orientation,
-    );
+    // Ponto pego, em células da peça (o SVG da miniatura usa CELL unidades por célula).
+    const local = svgFrame(svg).toLocal(event.clientX, event.clientY);
+    startDrag(piece, event, 'tray', { row: local.y / CELL, col: local.x / CELL }, orientation);
   };
 
   /**
@@ -164,10 +157,15 @@ export function GameArea({
     const size = m.cellPx * DRAG_SCALE;
     const liftPx = d.pointerType === 'touch' ? TOUCH_LIFT * m.cellPx : 0;
     const { rows, cols } = shapeSize(d.piece, d.orientation);
-    const centerX = d.x + (cols / 2 - d.grabCol) * size;
-    const centerY = d.y - liftPx + (rows / 2 - d.grabRow) * size;
-    const row = (centerY - m.originY) / m.cellPx - rows / 2;
-    const col = (centerX - m.originX) / m.cellPx - cols / 2;
+    // Centro da peça desenhada na tela: ponto pego + vetor até o centro, girado como o tabuleiro.
+    const toCenter = rotateVector(
+      (cols / 2 - d.grabCol) * size,
+      (rows / 2 - d.grabRow) * size,
+      m.angle,
+    );
+    const center = m.toCell(d.x + toCenter.x, d.y - liftPx + toCenter.y);
+    const row = center.row - rows / 2;
+    const col = center.col - cols / 2;
     // Centro da peça fora do tabuleiro (com meia célula de tolerância): não há destino.
     const centerRow = row + rows / 2;
     const centerCol = col + cols / 2;
@@ -250,30 +248,35 @@ export function GameArea({
     orientation: game.trayOrientation[piece],
   }));
 
+  // `.play-frame` reserva o espaço da área do jogo; com o celular em pé, `.play` gira 90° dentro
+  // dela (ver styles.css). A peça arrastada fica fora de `.play`: dentro de um elemento girado,
+  // `position: fixed` passaria a ser relativo a ele, não à tela.
   return (
-    <div
-      class="play"
-      style={{ '--tray-height-cells': TRAY_HEIGHT_CELLS, '--tray-slot-cols': TRAY_SLOT_COLS }}
-    >
-      <Tray
-        pieces={trayPieces}
-        selected={selected}
-        hidden={active?.source === 'tray' ? active.piece : null}
-        onPiecePointerDown={onTrayPiecePointerDown}
-      />
-      <Board
-        svgRef={boardRef}
-        rows={BOARD_ROWS}
-        cols={BOARD_COLS}
-        placements={boardPlacements(game)}
-        preview={preview}
-        selected={selected}
-        locked={game.locked}
-        hidden={active?.source === 'board' ? active.piece : null}
-        pressing={longPressArmed ? (drag?.piece ?? null) : null}
-        shake={shake}
-        onPiecePointerDown={onBoardPiecePointerDown}
-      />
+    <div class="play-frame">
+      <div
+        class="play"
+        style={{ '--tray-height-cells': TRAY_HEIGHT_CELLS, '--tray-slot-cols': TRAY_SLOT_COLS }}
+      >
+        <Tray
+          pieces={trayPieces}
+          selected={selected}
+          hidden={active?.source === 'tray' ? active.piece : null}
+          onPiecePointerDown={onTrayPiecePointerDown}
+        />
+        <Board
+          svgRef={boardRef}
+          rows={BOARD_ROWS}
+          cols={BOARD_COLS}
+          placements={boardPlacements(game)}
+          preview={preview}
+          selected={selected}
+          locked={game.locked}
+          hidden={active?.source === 'board' ? active.piece : null}
+          pressing={longPressArmed ? (drag?.piece ?? null) : null}
+          shake={shake}
+          onPiecePointerDown={onBoardPiecePointerDown}
+        />
+      </div>
       {active && boardRef.current && <FloatingPiece drag={active} board={boardRef.current} />}
     </div>
   );
@@ -285,7 +288,7 @@ export function GameArea({
  * real, e a prévia nos buracos mostra onde ela vai cair.
  */
 function FloatingPiece({ drag, board }: { drag: Drag; board: SVGSVGElement }) {
-  const { cellPx } = boardMetrics(board);
+  const { cellPx, angle } = boardMetrics(board);
   const size = cellPx * DRAG_SCALE;
   const { rows, cols } = shapeSize(drag.piece, drag.orientation);
   const lift = drag.pointerType === 'touch' ? TOUCH_LIFT : 0;
@@ -299,6 +302,9 @@ function FloatingPiece({ drag, board }: { drag: Drag; board: SVGSVGElement }) {
         top: `${drag.y - lift * cellPx - drag.grabRow * size}px`,
         width: `${cols * size}px`,
         height: `${rows * size}px`,
+        // Girada como o tabuleiro (celular em pé), em volta do ponto pego.
+        transform: angle ? `rotate(${angle}deg)` : undefined,
+        transformOrigin: `${drag.grabCol * size}px ${drag.grabRow * size}px`,
       }}
       aria-hidden="true"
     >
