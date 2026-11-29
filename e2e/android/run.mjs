@@ -1,6 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -129,6 +129,7 @@ async function run() {
   let forwardPort;
   let originalRotation;
   let originalAutoRotation;
+  const chromeFlags = path.join(artifactDir, 'chrome-command-line');
   const results = [];
   try {
     await waitFor(async () => (await fetch(localURL)).ok, 'Vite preview');
@@ -144,6 +145,11 @@ async function run() {
     const chromePackage = await device('shell', 'pm', 'list', 'packages', 'com.android.chrome');
     if (!chromePackage.includes('package:com.android.chrome')) {
       throw new Error('Chrome is not installed on the emulator; use a Google Play system image');
+    }
+    if (process.env.CI) {
+      writeFileSync(chromeFlags, '_ --disable-fre --no-first-run --no-default-browser-check\n');
+      await device('push', chromeFlags, '/data/local/tmp/chrome-command-line');
+      await device('shell', 'am', 'force-stop', 'com.android.chrome');
     }
     const launchResult = await device(
       'shell',
@@ -161,11 +167,22 @@ async function run() {
     );
     console.log(`Chrome launch: ${launchResult}`);
     forwardPort = await device('forward', 'tcp:0', 'localabstract:chrome_devtools_remote');
-    browser = await waitFor(
-      () => chromium.connectOverCDP(`http://127.0.0.1:${forwardPort}`, { timeout: 2000 }),
-      'Chrome DevTools on Android',
-      30_000,
-    );
+    try {
+      browser = await waitFor(
+        () => chromium.connectOverCDP(`http://127.0.0.1:${forwardPort}`, { timeout: 2000 }),
+        'Chrome DevTools on Android',
+        30_000,
+      );
+    } catch (error) {
+      console.error(
+        `Chrome process: ${await device('shell', 'pidof', 'com.android.chrome').catch(() => 'not running')}`,
+      );
+      const activity = await device('shell', 'dumpsys', 'activity', 'top').catch(
+        () => 'unavailable',
+      );
+      console.error(`Chrome activity: ${activity.slice(-4000)}`);
+      throw error;
+    }
     page = await browser.contexts()[0].newPage();
     const cdp = await page.context().newCDPSession(page);
 
@@ -207,6 +224,10 @@ async function run() {
     await page?.close().catch(() => {});
     await browser?.close().catch(() => {});
     if (forwardPort) await device('forward', '--remove', `tcp:${forwardPort}`).catch(() => {});
+    if (process.env.CI && existsSync(chromeFlags)) {
+      await device('shell', 'rm', '-f', '/data/local/tmp/chrome-command-line').catch(() => {});
+      unlinkSync(chromeFlags);
+    }
     if (originalRotation)
       await device('shell', 'settings', 'put', 'system', 'user_rotation', originalRotation).catch(
         () => {},
