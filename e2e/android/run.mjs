@@ -1,6 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -67,6 +67,33 @@ async function waitFor(predicate, label, timeout = 20_000) {
   throw new Error(`Timed out waiting for ${label}: ${lastError ?? 'no response'}`);
 }
 
+async function dismissChromeFirstRun() {
+  await waitFor(
+    async () => {
+      await device('shell', 'uiautomator', 'dump', '/sdcard/window.xml');
+      const hierarchy = await device('shell', 'cat', '/sdcard/window.xml');
+      const button = hierarchy.match(
+        /resource-id="com\.android\.chrome:id\/signin_fre_dismiss_button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/,
+      );
+      if (button) {
+        const [, left, top, right, bottom] = button.map(Number);
+        await device(
+          'shell',
+          'input',
+          'tap',
+          String((left + right) / 2),
+          String((top + bottom) / 2),
+        );
+        console.log('Dismissed Chrome first-run sign-in');
+        return true;
+      }
+      return hierarchy.includes('package="com.android.chrome"') && !hierarchy.includes('fre_pager');
+    },
+    'Chrome startup screen',
+    15_000,
+  );
+}
+
 async function startRecording(name) {
   const remote = `/sdcard/Download/iq-e2e-${name}.mp4`;
   const local = path.join(artifactDir, `${name}.mp4`);
@@ -129,7 +156,6 @@ async function run() {
   let forwardPort;
   let originalRotation;
   let originalAutoRotation;
-  const chromeFlags = path.join(artifactDir, 'chrome-command-line');
   const results = [];
   try {
     await waitFor(async () => (await fetch(localURL)).ok, 'Vite preview');
@@ -146,11 +172,6 @@ async function run() {
     if (!chromePackage.includes('package:com.android.chrome')) {
       throw new Error('Chrome is not installed on the emulator; use a Google Play system image');
     }
-    if (process.env.CI) {
-      writeFileSync(chromeFlags, '_ --disable-fre --no-first-run --no-default-browser-check\n');
-      await device('push', chromeFlags, '/data/local/tmp/chrome-command-line');
-      await device('shell', 'am', 'force-stop', 'com.android.chrome');
-    }
     const launchResult = await device(
       'shell',
       'am',
@@ -166,6 +187,7 @@ async function run() {
       'true',
     );
     console.log(`Chrome launch: ${launchResult}`);
+    await dismissChromeFirstRun();
     forwardPort = await device('forward', 'tcp:0', 'localabstract:chrome_devtools_remote');
     try {
       browser = await waitFor(
@@ -236,10 +258,6 @@ async function run() {
     await page?.close().catch(() => {});
     await browser?.close().catch(() => {});
     if (forwardPort) await device('forward', '--remove', `tcp:${forwardPort}`).catch(() => {});
-    if (process.env.CI && existsSync(chromeFlags)) {
-      await device('shell', 'rm', '-f', '/data/local/tmp/chrome-command-line').catch(() => {});
-      unlinkSync(chromeFlags);
-    }
     if (originalRotation)
       await device('shell', 'settings', 'put', 'system', 'user_rotation', originalRotation).catch(
         () => {},
