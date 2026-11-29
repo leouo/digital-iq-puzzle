@@ -53,16 +53,18 @@ async function device(...args) {
 
 async function waitFor(predicate, label, timeout = 20_000) {
   const start = Date.now();
+  let lastError;
   while (Date.now() - start < timeout) {
     try {
       const result = await predicate();
       if (result) return result;
-    } catch {
+    } catch (error) {
       // O servidor ou o Chrome ainda pode estar iniciando.
+      lastError = error;
     }
     await new Promise((resolve) => setTimeout(resolve, 400));
   }
-  throw new Error(`Timed out waiting for ${label}`);
+  throw new Error(`Timed out waiting for ${label}: ${lastError ?? 'no response'}`);
 }
 
 async function startRecording(name) {
@@ -139,7 +141,11 @@ async function run() {
       'accelerometer_rotation',
     );
     await device('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0');
-    await device(
+    const chromePackage = await device('shell', 'pm', 'list', 'packages', 'com.android.chrome');
+    if (!chromePackage.includes('package:com.android.chrome')) {
+      throw new Error('Chrome is not installed on the emulator; use a Google Play system image');
+    }
+    const launchResult = await device(
       'shell',
       'am',
       'start',
@@ -149,6 +155,7 @@ async function run() {
       deviceURL,
       'com.android.chrome',
     );
+    console.log(`Chrome launch: ${launchResult}`);
     forwardPort = await device('forward', 'tcp:0', 'localabstract:chrome_devtools_remote');
     browser = await waitFor(
       () => chromium.connectOverCDP(`http://127.0.0.1:${forwardPort}`, { timeout: 2000 }),

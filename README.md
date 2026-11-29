@@ -37,7 +37,7 @@ pnpm test:e2e:android:full   # mais gestos, em retrato e paisagem
 ```
 
 Instale o Chromium uma vez com `pnpm exec playwright install chromium`. Para os testes Android,
-instale o Android SDK e inicie um emulador com Chrome. Se houver mais de um dispositivo, defina
+instale o Android SDK e inicie um emulador com Chrome (imagem Google Play). Se houver mais de um dispositivo, defina
 `ANDROID_SERIAL`. O executor inicia o preview de produção, abre o jogo no Chrome do emulador e
 usa o protocolo de depuração do Chrome para toques simultâneos. Os vídeos e resultados ficam em
 `artifacts/e2e/android/` e não entram no Git. O teste web salva traces e capturas de falhas em
