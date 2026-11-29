@@ -19,6 +19,7 @@ só está concluída quando os documentos afetados refletem o estado atual do c�
 | Regras, peças, tabuleiro, desafios, condição de vitória (`src/core/`) | `docs/game-rules.md`                                                                     |
 | Camadas, pastas, dependências entre `core`/`ui`/`app`                 | `docs/architecture.md`, seção **Estrutura** deste arquivo, `README.md`                   |
 | Scripts do `package.json`, ferramentas, versões de Node/pnpm          | Tabela **Comandos** deste arquivo, `README.md` (Desenvolvimento)                         |
+| Suítes E2E, gestos Android, vídeos e gatilhos de CI                   | `README.md` (Testes E2E e CI)                                                            |
 | Manifest, service worker, ícones, caminho base, deploy                | `docs/architecture.md` (PWA), `README.md` (Instalar/Deploy)                              |
 | Persistência (formato, chaves, versões dos dados)                     | `docs/architecture.md` (Persistência)                                                    |
 | Decisão de stack, biblioteca nova ou mudança de arquitetura           | Novo ADR em `docs/adr/` (próximo número, mesmo formato do `0001`)                        |
@@ -108,6 +109,9 @@ distribuído como site estático no GitHub Pages e instalável como PWA (iOS e A
 | `pnpm dev`                      | Servidor de desenvolvimento (http://localhost:5173/digital-iq-puzzle/)               |
 | `pnpm check`                    | **Lint + typecheck + testes + build.** Deve passar antes de concluir qualquer tarefa |
 | `pnpm test` / `pnpm test:watch` | Testes                                                                               |
+| `pnpm test:e2e:web`             | Build e testes Playwright de navegação, persistência e PWA no Chromium               |
+| `pnpm test:e2e:android:smoke`   | Build e testes de gestos no emulador Android com cinco vídeos                        |
+| `pnpm test:e2e:android:full`    | Build e bateria Android em retrato e paisagem, com um vídeo por cenário              |
 | `pnpm lint:fix`                 | Corrige lint e formatação automaticamente                                            |
 | `pnpm build` / `pnpm preview`   | Build de produção em `dist/` e preview local                                         |
 | `pnpm icons`                    | Regenera os ícones PNG do PWA a partir de `public/favicon.svg`                       |
@@ -123,6 +127,7 @@ src/
   main.tsx  Bootstrap, registro do service worker e bloqueio de gestos do navegador.
   test-setup.ts  Configuração comum dos testes (limpeza do DOM entre testes).
 public/     Arquivos estáticos copiados sem alteração (ícones, favicon).
+e2e/        Testes de navegador (Playwright) e gestos no Chrome do emulador Android.
 docs/       Arquitetura, regras do jogo e ADRs. Regras locais em docs/AGENTS.md.
 ```
 

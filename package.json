@@ -23,6 +23,9 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e:web": "pnpm build && playwright test",
+    "test:e2e:android:smoke": "pnpm build && node e2e/android/run.mjs smoke",
+    "test:e2e:android:full": "pnpm build && node e2e/android/run.mjs full",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "icons": "pwa-assets-generator"
   },
@@ -32,6 +35,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
+    "@playwright/test": "^1.65.1",
     "@preact/preset-vite": "^2.10.6",
     "@testing-library/preact": "^3.2.6",
     "@types/node": "^26.6.11",
