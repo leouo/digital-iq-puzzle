@@ -189,4 +189,20 @@ describe('<GameArea />', () => {
     fireEvent.pointerUp(window, pointer(434, 109));
     expect(onPlace).toHaveBeenCalledWith('orange', { orientation: 0, row: 0, col: 4 });
   });
+
+  it('com o celular em pé (área girada 90°), o arrasto encaixa no lugar certo', () => {
+    // Tabuleiro girado: tela = (600 - 10·y, 10·x), escala 10 (célula de 100 px).
+    const board = () => document.querySelector('svg.board') as SVGSVGElement;
+    const { trayPiece, onPlace, container } = setup();
+    Object.assign(board(), { getScreenCTM: () => ({ a: 0, b: 10, c: -10, d: 0, e: 600, f: 0 }) });
+    // Quadrado laranja pego no centro da 1ª célula (mouse: sem "levantar").
+    fireEvent.pointerDown(trayPiece('orange'), pointer(20, 720));
+    // Centro da célula (0, 0) no SVG = (13, 13) → tela (470, 130). A peça desenhada tem
+    // 82 px por célula; do ponto pego até o centro dela: (41, 41), girado 90° → (-41, 41).
+    fireEvent.pointerMove(window, pointer(511, 89));
+    const floating = container.querySelector('.floating-piece') as SVGSVGElement;
+    expect(floating.style.transform).toBe('rotate(90deg)');
+    fireEvent.pointerUp(window, pointer(511, 89));
+    expect(onPlace).toHaveBeenCalledWith('orange', { orientation: 0, row: 0, col: 0 });
+  });
 });

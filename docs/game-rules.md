@@ -62,8 +62,11 @@ JJKKKKIIILL
 
 ## Interface
 
-- Jogado sempre na horizontal. Com o celular em pé, aparece o aviso para girar o aparelho.
-- O tabuleiro ocupa o maior tamanho que cabe, com a coluna de controles à direita (sem título visível).
+- Dá para jogar com o celular deitado ou em pé.
+  - Deitado: o tabuleiro ocupa o maior tamanho que cabe, com a coluna de peças à esquerda e a coluna
+    de controles à direita (sem título visível).
+  - Em pé: tudo gira 90°. As peças ficam numa faixa em cima, o tabuleiro em pé no meio e os controles
+    numa linha embaixo. As peças aparecem giradas como o tabuleiro, então encaixam igual.
 - As peças fora do tabuleiro ficam na **coluna de peças**, à esquerda do tabuleiro: em miniatura,
   em pé, divididas em 2 colunas.
   - Cada peça tem um lugar fixo na coluna. Quando vai para o tabuleiro, o lugar dela fica vazio, e as
@@ -99,7 +102,7 @@ JJKKKKIIILL
   está nele. Girar na coluna de peças e devolver para ela não contam.
 - **Tempo:** começa no primeiro movimento da partida.
 - Quando as 12 peças estão no tabuleiro, a partida termina: aparece "Tabuleiro completo!" com o tempo
-  e os movimentos (numa pílula embaixo, sem cobrir o tabuleiro), e o resultado vai para o histórico.
+  e os movimentos (sem cobrir o tabuleiro: embaixo com o celular deitado, em cima com ele em pé), e o resultado vai para o histórico.
   As peças não podem mais ser movidas até começar outra partida.
 
 ### Controles (de cima para baixo)
@@ -133,7 +136,8 @@ fazendo o movimento.
 ### Histórico
 
 - Lista as partidas concluídas, da mais recente para a mais antiga: data, tempo e movimentos.
-- Ao tocar numa, mostra o tabuleiro final em miniatura, a data, o tempo e os movimentos.
+- Cada partida da lista já mostra o tabuleiro resolvido em miniatura, a data, o tempo e os
+  movimentos. Não há tela de detalhe.
 - Cada tabuleiro completo é gravado automaticamente, com `completedAt`, `durationMs`, `moves` e o
   layout final (`core/history.ts`).
 

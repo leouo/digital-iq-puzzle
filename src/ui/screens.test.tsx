@@ -122,12 +122,18 @@ describe('<HistoryPanel />', () => {
     expect(getByText(/Nenhum tabuleiro concluído ainda/)).toBeTruthy();
   });
 
-  it('lista as partidas e abre o detalhe com tabuleiro, tempo e movimentos', () => {
-    const { getByText, getByRole, container } = render(<HistoryPanel entries={[entry]} />);
-    fireEvent.click(getByText('2:05 · 1 movimento'));
-    expect(container.querySelectorAll('.board--mini .piece')).toHaveLength(12);
+  it('lista cada partida já com o tabuleiro resolvido, a data, o tempo e os movimentos', () => {
+    const second = { ...entry, id: '2', durationMs: 64_000, moves: 12 };
+    const { getByText, container, queryByRole } = render(
+      <HistoryPanel entries={[entry, second]} />,
+    );
+    const cards = container.querySelectorAll('.history-card');
+    expect(cards).toHaveLength(2);
+    expect(cards[0]?.querySelectorAll('.board--mini .piece')).toHaveLength(12);
     expect(getByText('2:05')).toBeTruthy();
-    fireEvent.click(getByRole('button', { name: 'Voltar' }));
-    expect(container.querySelector('.board--mini')).toBeNull();
+    expect(getByText('1:04')).toBeTruthy();
+    expect(getByText('12')).toBeTruthy();
+    // Sem tela de detalhe: nada para tocar nem "Voltar".
+    expect(queryByRole('button')).toBeNull();
   });
 });

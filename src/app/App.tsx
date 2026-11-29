@@ -19,7 +19,6 @@ import { GameArea } from '../ui/GameArea';
 import { HistoryPanel } from '../ui/HistoryPanel';
 import { Modal } from '../ui/Modal';
 import { SharedDefs } from '../ui/PieceShape';
-import { RotateHint } from '../ui/RotateHint';
 import { SettingsPanel } from '../ui/SettingsPanel';
 import { addHistoryEntry, loadHistory } from './history';
 import { applyTheme, loadSettings, type Settings, saveSettings } from './settings';
@@ -90,7 +89,6 @@ export function App() {
   return (
     <>
       <SharedDefs />
-      <RotateHint />
       {/* Com uma tela aberta, o jogo fica inerte (sem foco nem leitura por trás do modal). */}
       <main class="app" inert={openScreen !== null}>
         {/* Título só para leitores de tela: a tela é toda do tabuleiro. */}

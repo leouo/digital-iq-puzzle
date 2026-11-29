@@ -6,6 +6,16 @@ então é escrito para quem joga: frases curtas, em pt-BR, sem detalhes técnico
 Cada merge na `main` gera uma versão nova ([SemVer](https://semver.org/lang/pt-BR/)).
 As regras para manter este arquivo estão no [`AGENTS.md`](AGENTS.md), seção "Changelog e versões".
 
+## [0.8.0] - 2026-11-28
+
+### Novidades
+
+- Agora dá para jogar com o celular em pé: o tabuleiro fica na vertical, as peças em cima e os controles embaixo.
+
+### Melhorias
+
+- O histórico mostra cada partida já com o tabuleiro resolvido, a data, o tempo e os movimentos, sem precisar abrir outra tela.
+
 ## [0.6.0] - 2026-11-28
 
 ### Melhorias
