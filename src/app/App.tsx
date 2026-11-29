@@ -15,6 +15,7 @@ import type { PieceId } from '../core/pieces';
 import { randomStart } from '../core/random';
 import { CompletionCard } from '../ui/CompletionCard';
 import { Controls } from '../ui/Controls';
+import { DebugPanel } from '../ui/DebugPanel';
 import { GameArea } from '../ui/GameArea';
 import { HistoryPanel } from '../ui/HistoryPanel';
 import { Modal } from '../ui/Modal';
@@ -89,6 +90,7 @@ export function App() {
   return (
     <>
       <SharedDefs />
+      <DebugPanel />
       {/* Com uma tela aberta, o jogo fica inerte (sem foco nem leitura por trás do modal). */}
       <main class="app" inert={openScreen !== null}>
         {/* Título só para leitores de tela: a tela é toda do tabuleiro. */}

@@ -60,6 +60,8 @@ type PieceShapeProps = {
   shake?: boolean;
   /** Toque longo em andamento: a peça afunda aos poucos até sair do tabuleiro. */
   pressing?: boolean;
+  /** Invisível (ex.: sendo arrastada), mas continua na página. */
+  hidden?: boolean;
   /** Retângulo invisível cobrindo a peça inteira, para facilitar o toque (coluna de peças). */
   hitArea?: { width: number; height: number };
   onPointerDown?: (event: PointerEvent) => void;
@@ -75,6 +77,7 @@ export function PieceShape({
   locked = false,
   shake = false,
   pressing = false,
+  hidden = false,
   hitArea,
   onPointerDown,
 }: PieceShapeProps) {
@@ -87,6 +90,7 @@ export function PieceShape({
   if (locked) classes.push('piece--locked');
   if (shake) classes.push('piece--shake');
   if (pressing) classes.push('piece--pressing');
+  if (hidden) classes.push('piece--hidden');
 
   return (
     <g class={classes.join(' ')} data-piece={piece} onPointerDown={onPointerDown}>

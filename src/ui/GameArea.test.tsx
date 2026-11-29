@@ -144,14 +144,26 @@ describe('<GameArea />', () => {
 
     const placed = () => placePiece(newGame(), 'orange', { orientation: 0, row: 0, col: 0 }, 0);
 
-    it('segurar uma peça encaixada a devolve para a coluna', () => {
+    it('segurar uma peça encaixada e soltar a devolve para a coluna', () => {
       const { boardPiece, onRemove, onTap } = setup(placed());
       fireEvent.pointerDown(boardPiece('orange'), pointer(80, 80));
       expect(boardPiece('orange').classList.contains('piece--pressing')).toBe(true);
       vi.advanceTimersByTime(LONG_PRESS_MS + 10);
-      expect(onRemove).toHaveBeenCalledWith('orange');
+      // Só age ao soltar (o segundo dedo do giro ainda pode chegar).
+      expect(onRemove).not.toHaveBeenCalled();
       fireEvent.pointerUp(window, pointer(80, 80));
+      expect(onRemove).toHaveBeenCalledWith('orange');
       expect(onTap).not.toHaveBeenCalled();
+    });
+
+    it('segurar e depois arrastar não devolve: vira arrasto', () => {
+      const { boardPiece, onRemove, onPlace } = setup(placed());
+      fireEvent.pointerDown(boardPiece('orange'), pointer(80, 80));
+      vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+      fireEvent.pointerMove(window, pointer(380, 280));
+      fireEvent.pointerUp(window, pointer(380, 280));
+      expect(onRemove).not.toHaveBeenCalled();
+      expect(onPlace).toHaveBeenCalledOnce();
     });
 
     it('não dispara durante um arrasto', () => {
@@ -204,5 +216,41 @@ describe('<GameArea />', () => {
     expect(floating.style.transform).toBe('rotate(90deg)');
     fireEvent.pointerUp(window, pointer(511, 89));
     expect(onPlace).toHaveBeenCalledWith('orange', { orientation: 0, row: 0, col: 0 });
+  });
+
+  it('se o dedo que segura a peça sai e outro continua na tela, ele assume (só solta no fim)', () => {
+    const { trayPiece, onPlace, container } = setup();
+    const second = (x: number, y: number) => ({
+      ...pointer(x, y),
+      pointerId: 2,
+      pointerType: 'touch',
+    });
+    fireEvent.pointerDown(trayPiece('orange'), pointer(20, 720));
+    fireEvent.pointerMove(window, pointer(300, 300));
+    fireEvent.pointerDown(window, second(400, 300));
+    const floating = () => container.querySelector('.floating-piece') as SVGSVGElement | null;
+    const before = { left: floating()?.style.left, top: floating()?.style.top };
+    // O primeiro dedo sai: a peça continua na mão, no mesmo lugar.
+    fireEvent.pointerUp(window, pointer(300, 300));
+    expect(onPlace).not.toHaveBeenCalled();
+    expect({ left: floating()?.style.left, top: floating()?.style.top }).toEqual(before);
+    // O segundo dedo arrasta e solta: agora sim encaixa.
+    fireEvent.pointerMove(window, second(420, 320));
+    expect(Number.parseFloat(floating()?.style.left ?? '0')).toBeCloseTo(
+      Number.parseFloat(before.left ?? '0') + 20,
+      5,
+    );
+    fireEvent.pointerUp(window, second(420, 320));
+    expect(onPlace).toHaveBeenCalledOnce();
+    expect(floating()).toBeNull();
+  });
+
+  it('peça do tabuleiro sendo arrastada fica invisível, mas continua na página', () => {
+    const game = placePiece(newGame(), 'orange', { orientation: 0, row: 0, col: 0 }, 0);
+    const { boardPiece } = setup(game);
+    fireEvent.pointerDown(boardPiece('orange'), pointer(80, 80));
+    fireEvent.pointerMove(window, pointer(300, 300));
+    expect(boardPiece('orange')).not.toBeNull();
+    expect(boardPiece('orange').classList.contains('piece--hidden')).toBe(true);
   });
 });

@@ -210,6 +210,11 @@ input {
   cursor: default;
 }
 
+/* Peça sendo arrastada: invisível, mas continua na página (ver Board.tsx). */
+.piece--hidden {
+  visibility: hidden;
+}
+
 /* Peça selecionada (a última tocada): contorno claro, fino e discreto nas bolas. */
 .piece--selected .piece__ball {
   stroke: rgb(255 255 255 / 0.3);
@@ -629,6 +634,36 @@ input {
   margin: 0.125rem 0 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* ───────────── Painel de diagnóstico (?debug na URL) ───────────── */
+.debug-panel {
+  position: fixed;
+  top: max(0.25rem, env(safe-area-inset-top));
+  left: max(0.25rem, env(safe-area-inset-left));
+  z-index: 100;
+  max-width: min(22rem, 60vw);
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.375rem;
+  background: rgb(0 0 0 / 0.72);
+  color: #a7f3d0;
+  font:
+    10px / 1.35 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+.debug-panel hr {
+  margin: 0.25rem 0;
+  border: 0;
+  border-top: 1px solid rgb(255 255 255 / 0.2);
+}
+
+.debug-panel__live b {
+  color: #fde68a;
 }
 
 /* ───────────── Foco visível (teclado) ───────────── */
