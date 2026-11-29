@@ -181,6 +181,18 @@ async function run() {
         () => 'unavailable',
       );
       console.error(`Chrome activity: ${activity.slice(-4000)}`);
+      await device('shell', 'uiautomator', 'dump', '/sdcard/window.xml').catch(() => {});
+      const hierarchy = await device('shell', 'cat', '/sdcard/window.xml').catch(
+        () => 'unavailable',
+      );
+      writeFileSync(path.join(artifactDir, 'chrome-startup.xml'), hierarchy);
+      console.error(`Chrome UI: ${hierarchy.slice(0, 8000)}`);
+      await device('shell', 'screencap', '-p', '/sdcard/chrome-startup.png').catch(() => {});
+      await device(
+        'pull',
+        '/sdcard/chrome-startup.png',
+        path.join(artifactDir, 'chrome-startup.png'),
+      ).catch(() => {});
       throw error;
     }
     page = await browser.contexts()[0].newPage();
