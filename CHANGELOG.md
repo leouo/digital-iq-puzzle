@@ -6,6 +6,12 @@ então é escrito para quem joga: frases curtas, em pt-BR, sem detalhes técnico
 Cada merge na `main` gera uma versão nova ([SemVer](https://semver.org/lang/pt-BR/)).
 As regras para manter este arquivo estão no [`AGENTS.md`](AGENTS.md), seção "Changelog e versões".
 
+## [0.9.0] - 2026-11-29
+
+### Novidades
+
+- Gire a peça com dois dedos: segure a peça (arrastando ou parada no tabuleiro) e torça com outro dedo. Ela gira junto com os dedos, assenta no ângulo reto mais próximo e só encaixa quando você soltar os dois dedos.
+
 ## [0.8.0] - 2026-11-28
 
 ### Novidades

@@ -1,3 +1,4 @@
+import { PinchGesture } from '@use-gesture/vanilla';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BOARD_COLS, BOARD_ROWS } from '../core/board';
 import {
@@ -8,10 +9,12 @@ import {
   ORIENTATIONS,
   type Pose,
   poseCells,
+  rotatedOrientation,
   shapeSize,
 } from '../core/game';
 import { PIECE_IDS, type PieceId } from '../core/pieces';
 import { Board, type DropPreview } from './Board';
+import { debugLive, debugLog } from './debugLog';
 import { CELL, PADDING } from './geometry';
 import { PieceShape } from './PieceShape';
 import { rotateVector, svgFrame } from './svgFrame';
@@ -52,7 +55,80 @@ type Drag = {
   active: boolean;
   x: number;
   y: number;
+  /** Giro visual (graus, horário) enquanto dois dedos giram a peça; assenta em 90° ao terminar. */
+  angle: number;
+  /**
+   * A peça flutua acima do dedo (toque). Uma peça levantada no lugar pelo gesto de dois dedos não
+   * sobe, para não pular.
+   */
+  lift: boolean;
+  /** Dois dedos estão girando a peça agora. */
+  twisting: boolean;
+  /** Houve gesto de dois dedos neste arrasto (desarma o toque longo). */
+  twisted: boolean;
+  /** Segurou parado tempo suficiente: ao soltar (sem arrastar nem girar), volta para a coluna. */
+  longPressReady: boolean;
 };
+
+/**
+ * Quantos quartos de volta um giro de `angle` graus representa (arredonda para o ângulo reto mais
+ * próximo). Positivo = horário.
+ */
+export function twistTurns(angle: number): number {
+  return Math.round(angle / 90);
+}
+
+/**
+ * Gira a peça em arrasto em quartos de volta, mantendo o dedo sobre o mesmo ponto dela: o ponto
+ * pego (em células) acompanha o giro da forma.
+ */
+export function turnGrab(
+  d: { piece: PieceId; orientation: number; grabRow: number; grabCol: number },
+  turns: number,
+): { orientation: number; grabRow: number; grabCol: number } {
+  let { orientation, grabRow, grabCol } = d;
+  const steps = ((turns % 4) + 4) % 4; // anti-horário = 3 quartos no sentido horário
+  for (let i = 0; i < steps; i++) {
+    const { rows } = shapeSize(d.piece, orientation);
+    [grabRow, grabCol] = [grabCol, rows - grabRow];
+    orientation = rotatedOrientation(d.piece, orientation);
+  }
+  return { orientation, grabRow, grabCol };
+}
+
+/**
+ * Troca o dedo que segura a peça (ex.: o primeiro dedo saiu e o segundo continua) sem a peça se
+ * mover na tela: o ponto pego passa a ser o ponto da peça sob o novo dedo. `size` é o tamanho de
+ * uma célula da peça desenhada (px), `angle` o giro total dela na tela e `liftPx` quanto ela
+ * flutuava acima do dedo antigo.
+ */
+export function handOver<D extends { x: number; y: number; grabRow: number; grabCol: number }>(
+  d: D,
+  x: number,
+  y: number,
+  size: number,
+  angle: number,
+  liftPx: number,
+): D {
+  const dx = x - d.x;
+  const dy = y - (d.y - liftPx);
+  const r = (-angle * Math.PI) / 180;
+  return {
+    ...d,
+    x,
+    y,
+    grabCol: d.grabCol + (dx * Math.cos(r) - dy * Math.sin(r)) / size,
+    grabRow: d.grabRow + (dx * Math.sin(r) + dy * Math.cos(r)) / size,
+  };
+}
+
+/** Diferença de ângulo normalizada para (-180, 180]. */
+function angleDelta(from: number, to: number): number {
+  let d = (to - from) % 360;
+  if (d > 180) d -= 360;
+  if (d <= -180) d += 360;
+  return d;
+}
 
 /**
  * Medidas do tabuleiro na tela. Funciona com a área do jogo girada (celular em pé): `angle` é o
@@ -89,8 +165,6 @@ export function GameArea({
 }: GameAreaProps) {
   const boardRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  /** Ponteiro cujo gesto já terminou por toque longo: os eventos seguintes dele são ignorados. */
-  const consumed = useRef<number | null>(null);
 
   const startDrag = (
     piece: PieceId,
@@ -101,7 +175,7 @@ export function GameArea({
   ) => {
     if (event.button !== 0 || drag) return;
     event.preventDefault();
-    consumed.current = null;
+    longPressReadyFor.current = null;
     setDrag({
       piece,
       orientation,
@@ -115,7 +189,13 @@ export function GameArea({
       active: false,
       x: event.clientX,
       y: event.clientY,
+      angle: 0,
+      lift: event.pointerType === 'touch',
+      twisting: false,
+      twisted: false,
+      longPressReady: false,
     });
+    debugLog(`arrasto: pegou ${piece} (${source})`);
   };
 
   const onBoardPiecePointerDown = (piece: PieceId, event: PointerEvent) => {
@@ -150,12 +230,18 @@ export function GameArea({
    * Usa o centro da peça desenhada (menor, em volta do dedo): a peça em tamanho real com o mesmo
    * centro é arredondada para a grade.
    */
-  const dropTarget = (d: Drag): { pose: Pose; valid: boolean } | null => {
+  const dropTarget = (dragged: Drag): { pose: Pose; valid: boolean } | null => {
     const svg = boardRef.current;
-    if (!svg || !d.active) return null;
+    if (!svg || !dragged.active) return null;
+    // Durante o giro de dois dedos, o destino é o da peça já assentada no ângulo reto mais próximo:
+    // é onde ela cairia se fosse solta agora (mesma conta do soltar).
+    const d =
+      dragged.angle === 0
+        ? dragged
+        : { ...dragged, ...turnGrab(dragged, twistTurns(dragged.angle)), angle: 0 };
     const m = boardMetrics(svg);
     const size = m.cellPx * DRAG_SCALE;
-    const liftPx = d.pointerType === 'touch' ? TOUCH_LIFT * m.cellPx : 0;
+    const liftPx = d.lift ? TOUCH_LIFT * m.cellPx : 0;
     const { rows, cols } = shapeSize(d.piece, d.orientation);
     // Centro da peça desenhada na tela: ponto pego + vetor até o centro, girado como o tabuleiro.
     const toCenter = rotateVector(
@@ -189,37 +275,149 @@ export function GameArea({
     return fit ? { pose: fit, valid: true } : { pose: nearest, valid: false };
   };
 
-  // Toque longo numa peça encaixada e parada: volta para a coluna de peças.
-  const longPressArmed = drag !== null && drag.source === 'board' && !drag.active;
+  // Toque longo numa peça encaixada e parada: depois de LONG_PRESS_MS ela fica "pronta" (afundada)
+  // e, ao soltar, volta para a coluna. Só age ao soltar para não conflitar com o giro de dois
+  // dedos, que também começa segurando a peça parada: o segundo dedo pode chegar depois do tempo.
+  const longPressArmed = drag !== null && drag.source === 'board' && !drag.active && !drag.twisted;
+  /** Ponteiro cujo toque longo ficou pronto (síncrono: o soltar pode vir antes de a tela atualizar). */
+  const longPressReadyFor = useRef<number | null>(null);
   useEffect(() => {
     if (!longPressArmed || !drag) return;
-    const { piece, pointerId } = drag;
+    const { pointerId } = drag;
     const timer = window.setTimeout(() => {
-      consumed.current = pointerId;
-      setDrag(null);
-      onRemove(piece);
+      longPressReadyFor.current = pointerId;
+      setDrag((d) => (d && d.pointerId === pointerId ? { ...d, longPressReady: true } : d));
+      debugLog('toque longo: pronto (solte para devolver)');
     }, LONG_PRESS_MS);
     return () => window.clearTimeout(timer);
   }, [longPressArmed, drag?.pointerId]);
 
+  // Estado do arrasto acessível pelo gesto de dois dedos (que vive fora do ciclo do Preact).
+  const dragRef = useRef<Drag | null>(null);
+  dragRef.current = drag;
+
+  /** Assenta o giro no ângulo reto mais próximo (orientação nova, ângulo visual zerado). */
+  const settleTwist = (d: Drag): Drag => {
+    const turns = twistTurns(d.angle);
+    debugLog(`giro: assentou ${Math.round(d.angle)}° → ${turns * 90}°`);
+    debugLive('giro', null);
+    return { ...d, ...turnGrab(d, turns), angle: 0, twisting: false };
+  };
+
+  // Giro com dois dedos via @use-gesture (pinça): usa eventos de toque no celular, que entregam
+  // os dois dedos de forma confiável no iOS. Só vale com uma peça sendo arrastada; observa a
+  // página inteira porque o segundo dedo pode cair em qualquer lugar.
+  useEffect(() => {
+    const twist = { last: 0, total: 0 };
+    const pinch = new PinchGesture(
+      document.body,
+      ({ first, last, da: [, angle] }) => {
+        const current = dragRef.current;
+        if (!current) return;
+        if (first) {
+          twist.last = angle;
+          twist.total = current.angle;
+          debugLog(`giro: começou (arrasto ${current.active ? 'ativo' : 'parado'})`);
+          if (!current.active) {
+            // Peça parada (no tabuleiro ou na coluna): é levantada no lugar, sem subir acima do
+            // dedo, e passa a girar como num arrasto. Também desarma o toque longo.
+            setDrag((d) =>
+              d ? { ...d, active: true, lift: false, twisted: true, twisting: true } : d,
+            );
+            debugLog(`giro: levantou ${current.piece} no lugar`);
+            return;
+          }
+        }
+        twist.total += angleDelta(twist.last, angle);
+        twist.last = angle;
+        debugLive('giro', `${Math.round(twist.total)}°`);
+        if (last) {
+          setDrag((d) => (d ? settleTwist({ ...d, angle: twist.total }) : d));
+          return;
+        }
+        setDrag((d) => (d ? { ...d, angle: twist.total, twisting: true, twisted: true } : d));
+      },
+      { pointer: { touch: true } },
+    );
+    return () => pinch.destroy();
+  }, []);
+
+  // Todos os dedos/ponteiros na tela, acompanhados desde a montagem (fase de captura), para não
+  // depender de o arrasto já ter atualizado a tela: se o dedo que segura a peça sair, outro dedo
+  // na tela assume a peça, que só é solta quando nenhum dedo estiver na tela.
+  const pointersOnScreen = useRef(new Map<number, { x: number; y: number }>());
+
+  useEffect(() => {
+    const onScreen = pointersOnScreen.current;
+    const track = (event: PointerEvent) => {
+      if (event.type === 'pointerdown' || onScreen.has(event.pointerId)) {
+        onScreen.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      }
+    };
+    const untrack = (event: PointerEvent) => {
+      onScreen.delete(event.pointerId);
+    };
+    window.addEventListener('pointerdown', track, true);
+    window.addEventListener('pointermove', track, true);
+    window.addEventListener('pointerup', untrack, true);
+    window.addEventListener('pointercancel', untrack, true);
+    return () => {
+      window.removeEventListener('pointerdown', track, true);
+      window.removeEventListener('pointermove', track, true);
+      window.removeEventListener('pointerup', untrack, true);
+      window.removeEventListener('pointercancel', untrack, true);
+    };
+  }, []);
+
   useEffect(() => {
     if (!drag) return;
+    /** Outro dedo ainda na tela (que não o que segura a peça), se houver. */
+    const anotherPointer = () =>
+      [...pointersOnScreen.current.entries()].find(([id]) => id !== drag.pointerId);
     const onMove = (event: PointerEvent) => {
-      if (consumed.current === event.pointerId || event.pointerId !== drag.pointerId) return;
+      if (event.pointerId !== drag.pointerId) return;
       const moved = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
       const active = drag.active || moved > DRAG_THRESHOLD;
       setDrag({ ...drag, x: event.clientX, y: event.clientY, active });
     };
     const onUp = (event: PointerEvent) => {
-      if (consumed.current === event.pointerId) {
-        consumed.current = null;
-        return;
-      }
       if (event.pointerId !== drag.pointerId) return;
+      const next = anotherPointer();
+      if (next && drag.active) {
+        // O dedo que segurava a peça saiu, mas há outro na tela: ele assume a peça, sem ela pular.
+        const [pointerId, at] = next;
+        const svg = boardRef.current;
+        if (svg) {
+          const m = boardMetrics(svg);
+          const liftPx = drag.lift ? TOUCH_LIFT * m.cellPx : 0;
+          const moved = handOver(
+            drag,
+            at.x,
+            at.y,
+            m.cellPx * DRAG_SCALE,
+            m.angle + drag.angle,
+            liftPx,
+          );
+          setDrag({ ...moved, pointerId, lift: false, startX: at.x, startY: at.y });
+          debugLog(`arrasto: dedo #${pointerId} assumiu ${drag.piece}`);
+          return;
+        }
+      }
       if (!drag.active) {
-        onTap(drag.piece);
+        if (drag.twisted) {
+          // Gesto de dois dedos sem giro efetivo: não é toque nem toque longo.
+        } else if (longPressReadyFor.current === drag.pointerId) {
+          debugLog(`toque longo: devolveu ${drag.piece}`);
+          onRemove(drag.piece);
+        } else {
+          onTap(drag.piece);
+        }
       } else {
-        const target = dropTarget({ ...drag, x: event.clientX, y: event.clientY });
+        const settled = drag.twisting || drag.angle !== 0 ? settleTwist(drag) : drag;
+        const target = dropTarget({ ...settled, x: event.clientX, y: event.clientY });
+        debugLog(
+          `arrasto: soltou ${drag.piece} → ${target ? (target.valid ? 'encaixou' : 'inválido') : 'fora'}`,
+        );
         if (target?.valid) onPlace(drag.piece, target.pose);
         else if (!target && drag.source === 'board') onRemove(drag.piece);
       }
@@ -291,7 +489,7 @@ function FloatingPiece({ drag, board }: { drag: Drag; board: SVGSVGElement }) {
   const { cellPx, angle } = boardMetrics(board);
   const size = cellPx * DRAG_SCALE;
   const { rows, cols } = shapeSize(drag.piece, drag.orientation);
-  const lift = drag.pointerType === 'touch' ? TOUCH_LIFT : 0;
+  const lift = drag.lift ? TOUCH_LIFT : 0;
   return (
     <svg
       class="floating-piece"
@@ -303,7 +501,7 @@ function FloatingPiece({ drag, board }: { drag: Drag; board: SVGSVGElement }) {
         width: `${cols * size}px`,
         height: `${rows * size}px`,
         // Girada como o tabuleiro (celular em pé), em volta do ponto pego.
-        transform: angle ? `rotate(${angle}deg)` : undefined,
+        transform: angle + drag.angle ? `rotate(${angle + drag.angle}deg)` : undefined,
         transformOrigin: `${drag.grabCol * size}px ${drag.grabRow * size}px`,
       }}
       aria-hidden="true"

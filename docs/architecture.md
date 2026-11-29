@@ -27,32 +27,33 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 
 ### Módulos
 
-| Módulo                          | Conteúdo                                                                         |
-| ------------------------------- | -------------------------------------------------------------------------------- |
-| `core/board.ts`                 | Dimensões e seções do tabuleiro                                                  |
-| `core/pieces.ts`                | Formas das peças, orientações (girar/espelhar), comparação de formas             |
-| `core/layout.ts`                | Peças posicionadas (`Placement`) e layouts em texto                              |
-| `core/solver.ts`                | Solver de encaixe exato e lista de posições possíveis de cada peça               |
-| `core/random.ts`                | Gerador com semente, embaralhamento e início aleatório (`randomStart`)           |
-| `core/game.ts`                  | Estado da partida e ações (colocar, mover, devolver, girar, espelhar, conclusão) |
-| `core/history.ts`               | Formato de uma partida concluída e formatação de tempo                           |
-| `core/changelog.ts`             | Leitura do `CHANGELOG.md` para a tela de novidades                               |
-| `ui/Board.tsx`, `ui/palette.ts` | Tabuleiro em SVG (com prévia de encaixe) e cores das peças                       |
-| `ui/PieceShape.tsx`             | Desenho de uma peça e gradientes compartilhados (`SharedDefs`)                   |
-| `ui/geometry.ts`                | Medidas do tabuleiro e das peças (unidades do SVG)                               |
-| `ui/GameArea.tsx`               | Coluna de peças + tabuleiro, com arrastar e soltar (Pointer Events)              |
-| `ui/Tray.tsx`                   | Coluna de peças: distribuição fixa em 2 colunas e lugares reservados             |
-| `ui/CompletionCard.tsx`         | Aviso de tabuleiro completo                                                      |
-| `ui/Controls.tsx`               | Coluna de botões: ações gerais e, por último, girar/espelhar a peça selecionada  |
-| `ui/Modal.tsx`                  | Tela modal em tela cheia (base de configurações, histórico e futuras telas)      |
-| `ui/SettingsPanel.tsx`          | Peça do aleatório, tema e novidades                                              |
-| `ui/HistoryPanel.tsx`           | Lista de partidas concluídas, cada uma com a miniatura do tabuleiro e os dados   |
-| `ui/svgFrame.ts`                | Conversão tela ↔ coordenadas do SVG, considerando giros CSS (celular em pé)      |
-| `app/App.tsx`                   | Estado da tela: partida, peça selecionada, tela aberta, gravação no histórico    |
-| `app/storage.ts`                | Único acesso ao `localStorage`, com versão e leitura tolerante                   |
-| `app/settings.ts`               | Configurações persistidas e aplicação do tema                                    |
-| `app/history.ts`                | Histórico de partidas persistido                                                 |
-| `app/blockBrowserGestures.ts`   | Bloqueio de gestos do navegador                                                  |
+| Módulo                             | Conteúdo                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| `core/board.ts`                    | Dimensões e seções do tabuleiro                                                  |
+| `core/pieces.ts`                   | Formas das peças, orientações (girar/espelhar), comparação de formas             |
+| `core/layout.ts`                   | Peças posicionadas (`Placement`) e layouts em texto                              |
+| `core/solver.ts`                   | Solver de encaixe exato e lista de posições possíveis de cada peça               |
+| `core/random.ts`                   | Gerador com semente, embaralhamento e início aleatório (`randomStart`)           |
+| `core/game.ts`                     | Estado da partida e ações (colocar, mover, devolver, girar, espelhar, conclusão) |
+| `core/history.ts`                  | Formato de uma partida concluída e formatação de tempo                           |
+| `core/changelog.ts`                | Leitura do `CHANGELOG.md` para a tela de novidades                               |
+| `ui/Board.tsx`, `ui/palette.ts`    | Tabuleiro em SVG (com prévia de encaixe) e cores das peças                       |
+| `ui/PieceShape.tsx`                | Desenho de uma peça e gradientes compartilhados (`SharedDefs`)                   |
+| `ui/geometry.ts`                   | Medidas do tabuleiro e das peças (unidades do SVG)                               |
+| `ui/GameArea.tsx`                  | Coluna de peças + tabuleiro, com arrastar e soltar (Pointer Events)              |
+| `ui/Tray.tsx`                      | Coluna de peças: distribuição fixa em 2 colunas e lugares reservados             |
+| `ui/CompletionCard.tsx`            | Aviso de tabuleiro completo                                                      |
+| `ui/Controls.tsx`                  | Coluna de botões: ações gerais e, por último, girar/espelhar a peça selecionada  |
+| `ui/Modal.tsx`                     | Tela modal em tela cheia (base de configurações, histórico e futuras telas)      |
+| `ui/SettingsPanel.tsx`             | Peça do aleatório, tema e novidades                                              |
+| `ui/HistoryPanel.tsx`              | Lista de partidas concluídas, cada uma com a miniatura do tabuleiro e os dados   |
+| `ui/svgFrame.ts`                   | Conversão tela ↔ coordenadas do SVG, considerando giros CSS (celular em pé)      |
+| `ui/DebugPanel.tsx`, `debugLog.ts` | Painel de diagnóstico de gestos (`?debug` na URL)                                |
+| `app/App.tsx`                      | Estado da tela: partida, peça selecionada, tela aberta, gravação no histórico    |
+| `app/storage.ts`                   | Único acesso ao `localStorage`, com versão e leitura tolerante                   |
+| `app/settings.ts`                  | Configurações persistidas e aplicação do tema                                    |
+| `app/history.ts`                   | Histórico de partidas persistido                                                 |
+| `app/blockBrowserGestures.ts`      | Bloqueio de gestos do navegador                                                  |
 
 ## Layout da tela
 
@@ -78,11 +79,16 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 
 ## Arrastar e soltar
 
+> Giro com dois dedos e painel de diagnóstico: ver também o ADR 0003.
+
 - `ui/GameArea.tsx` usa Pointer Events (mouse e toque com o mesmo código). O `pointerdown` numa peça
   registra o ponto pego; os `pointermove`/`pointerup` seguintes são ouvidos na `window`, para o
   arrasto continuar mesmo fora do elemento.
-- Até andar 6 px, o gesto é um toque (gira). Depois, vira arrasto: a peça original some e uma
-  cópia (`.floating-piece`, `position: fixed`) segue o ponteiro. No toque, ela fica 1 célula acima
+- Até andar 6 px, o gesto é um toque (gira). Depois, vira arrasto: a peça original fica invisível
+  (`.piece--hidden`, sem sair da página) e uma cópia (`.floating-piece`, `position: fixed`) segue o
+  ponteiro. A original não é removida porque, no iOS, os toques de um dedo seguem indo para o
+  elemento onde começaram; removido, ele deixa de repassá-los à página, onde o giro de dois dedos
+  escuta. No toque, ela fica 1 célula acima
   do dedo.
 - A cópia é desenhada a `DRAG_SCALE` (82%) do tamanho do tabuleiro, reduzida em volta do ponto pego:
   o dedo continua sobre o mesmo ponto da peça. O destino usa o tamanho **real** (px → células do
@@ -91,11 +97,27 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 - O destino é calculado pelo **centro** da peça desenhada: a peça em tamanho real com o mesmo
   centro é arredondada para a grade. Se a posição arredondada não couber, `dropTarget()` tenta as
   posições vizinhas (arredondando para cima/baixo em cada eixo) e usa a válida mais próxima.
-- **Toque longo:** numa peça do tabuleiro, parada, um timer de `LONG_PRESS_MS` (450 ms) chama
-  `onRemove` (volta para a coluna). Mover além de 6 px (arrasto) desarma o timer. Enquanto armado,
-  a peça recebe `.piece--pressing` (afunda aos poucos, com um pequeno atraso para toques e arrastos
-  normais não a fazerem "piscar"). O ponteiro fica marcado como consumido, para o `pointerup`
-  seguinte não virar toque.
+- **Toque longo:** numa peça do tabuleiro, parada, um timer de `LONG_PRESS_MS` (450 ms) deixa o
+  toque longo "pronto" (`longPressReadyFor`, uma ref síncrona); ele só age **ao soltar** o dedo, chamando
+  `onRemove` (volta para a coluna). Assim não conflita com o giro de dois dedos, que também começa
+  segurando a peça parada e cujo segundo dedo pode chegar depois desse tempo. Mover além de 6 px
+  (arrasto) ou encostar o segundo dedo cancela. Enquanto armado, a peça recebe `.piece--pressing`
+  (afunda aos poucos, com um pequeno atraso para toques e arrastos normais não a fazerem "piscar").
+- **Dois dedos:** o reconhecimento é da biblioteca `@use-gesture/vanilla` (`PinchGesture` em
+  `document.body`, com eventos de toque). O `GameArea` só usa o ângulo entregue (`da[1]`, crescente
+  no sentido horário) enquanto há uma peça na mão. Se a peça ainda estava parada, ela vira arrasto
+  ativo no lugar (`lift: false`, sem subir acima do dedo). Depois o `GameArea` soma as variações em `angle`, desenha a peça
+  arrastada girada (`rotate()` em volta do ponto pego) e, no fim do gesto ou ao soltar o dedo, assenta
+  com `twistTurns()` + `turnGrab()` (quartos de volta, com o ponto pego acompanhando a forma).
+  Durante o giro não há toque longo. A prévia continua: `dropTarget()` calcula o destino da peça já
+  assentada (`turnGrab` com `twistTurns(angle)`), que é onde ela cairia se fosse solta naquele instante.
+- **Troca de dedo:** o `GameArea` acompanha todos os ponteiros na tela desde a montagem (ouvintes de
+  captura em `window`, sem depender do ciclo de renderização). Se o dedo que segura a peça sair e
+  houver outro na tela, `handOver()` passa a peça para ele sem movê-la (recalcula o ponto pego,
+  considerando o giro), e ela só é solta quando o último dedo sai.
+- **Diagnóstico:** com `?debug` na URL, o `DebugPanel` mostra no canto da tela os ponteiros, os
+  toques, os eventos de gesto do Safari e registros do jogo (`debugLog`/`debugLive` em
+  `ui/debugLog.ts`). Sem `?debug`, nada é registrado. Serve para depurar gestos no próprio aparelho.
 - Regras do jogo ficam em `core/game.ts`; a UI só mede a tela e chama as ações.
 - Os gradientes das bolas e dos buracos são definidos uma vez (`SharedDefs`, fora do `<main>`) e
   usados por todos os SVGs: tabuleiro, coluna de peças, peça arrastada e miniatura do histórico.

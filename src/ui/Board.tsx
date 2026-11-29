@@ -17,7 +17,11 @@ type BoardProps = {
   preview?: DropPreview | null;
   selected?: PieceId | null;
   locked?: PieceId | null;
-  /** Peça sendo arrastada: some do tabuleiro enquanto acompanha o dedo. */
+  /**
+   * Peça sendo arrastada: fica invisível no tabuleiro enquanto a cópia acompanha o dedo. Continua
+   * na página (não é removida): no iOS, os toques de um dedo seguem indo para o elemento onde
+   * começaram, e um elemento removido deixa de repassá-los à página (quebrava o giro de dois dedos).
+   */
   hidden?: PieceId | null;
   /** Peça sendo segurada (toque longo em andamento): afunda aos poucos. */
   pressing?: PieceId | null;
@@ -105,24 +109,23 @@ export function Board({
           r={HOLE_R}
         />
       ))}
-      {placements
-        .filter((p) => p.piece !== hidden)
-        .map((p) => (
-          <PieceShape
-            key={p.piece}
-            piece={p.piece}
-            cells={p.cells}
-            x={PADDING}
-            y={PADDING}
-            selected={p.piece === selected}
-            locked={p.piece === locked}
-            shake={p.piece === shake}
-            pressing={p.piece === pressing}
-            onPointerDown={
-              onPiecePointerDown ? (event) => onPiecePointerDown(p.piece, event) : undefined
-            }
-          />
-        ))}
+      {placements.map((p) => (
+        <PieceShape
+          key={p.piece}
+          piece={p.piece}
+          cells={p.cells}
+          x={PADDING}
+          y={PADDING}
+          selected={p.piece === selected}
+          locked={p.piece === locked}
+          shake={p.piece === shake}
+          hidden={p.piece === hidden}
+          pressing={p.piece === pressing}
+          onPointerDown={
+            onPiecePointerDown ? (event) => onPiecePointerDown(p.piece, event) : undefined
+          }
+        />
+      ))}
     </svg>
   );
 }
