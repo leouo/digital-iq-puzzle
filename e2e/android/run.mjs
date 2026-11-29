@@ -153,7 +153,11 @@ async function run() {
       'android.intent.action.VIEW',
       '-d',
       deviceURL,
+      '-p',
       'com.android.chrome',
+      '-ez',
+      'skip_first_run_experience',
+      'true',
     );
     console.log(`Chrome launch: ${launchResult}`);
     forwardPort = await device('forward', 'tcp:0', 'localabstract:chrome_devtools_remote');
