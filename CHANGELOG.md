@@ -6,6 +6,13 @@ então é escrito para quem joga: frases curtas, em pt-BR, sem detalhes técnico
 Cada merge na `main` gera uma versão nova ([SemVer](https://semver.org/lang/pt-BR/)).
 As regras para manter este arquivo estão no [`AGENTS.md`](AGENTS.md), seção "Changelog e versões".
 
+## [0.10.0] - 2026-12-04
+
+### Novidades
+
+- Tutorial "Como jogar", com animações de cada gesto: arrastar, tocar para girar, girar com dois dedos, espelhar e devolver peças para a coluna. Ele aparece na primeira vez que você abre o jogo.
+- Para rever o tutorial, toque no botão "?" nos controles ou em Configurações → Como jogar.
+
 ## [0.9.0] - 2026-11-29
 
 ### Novidades

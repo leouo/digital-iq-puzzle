@@ -5,6 +5,7 @@ import { EXAMPLE_SOLUTION } from '../core/layout';
 import { Controls } from './Controls';
 import { HistoryPanel } from './HistoryPanel';
 import { Modal } from './Modal';
+import { ONBOARDING_STEPS, Onboarding } from './Onboarding';
 import { SettingsPanel } from './SettingsPanel';
 
 describe('<Controls />', () => {
@@ -15,6 +16,7 @@ describe('<Controls />', () => {
     onRandom: vi.fn(),
     onHistory: vi.fn(),
     onSettings: vi.fn(),
+    onHelp: vi.fn(),
   });
 
   it('dispara as ações e desabilita o que não se aplica', () => {
@@ -26,7 +28,9 @@ describe('<Controls />', () => {
     fireEvent.click(getByLabelText('Peça aleatória'));
     fireEvent.click(getByLabelText('Histórico'));
     fireEvent.click(getByLabelText('Configurações'));
+    fireEvent.click(getByLabelText('Como jogar'));
     expect(h.onRandom).toHaveBeenCalledOnce();
+    expect(h.onHelp).toHaveBeenCalledOnce();
     expect(h.onHistory).toHaveBeenCalledOnce();
     expect(h.onSettings).toHaveBeenCalledOnce();
   });
@@ -39,6 +43,7 @@ describe('<Controls />', () => {
       'Peça aleatória',
       'Histórico',
       'Configurações',
+      'Como jogar',
       'Girar peça',
       'Espelhar peça',
     ]);
@@ -89,15 +94,19 @@ describe('<SettingsPanel />', () => {
   it('altera peça e tema, e mostra a versão e as novidades', () => {
     const onThemeChange = vi.fn();
     const onRandomPieceChange = vi.fn();
-    const { getByLabelText, getByText } = render(
+    const onShowHelp = vi.fn();
+    const { getByLabelText, getByRole, getByText } = render(
       <SettingsPanel
         theme="system"
         randomPiece="random"
         onThemeChange={onThemeChange}
         onRandomPieceChange={onRandomPieceChange}
         releases={releases}
+        onShowHelp={onShowHelp}
       />,
     );
+    fireEvent.click(getByRole('button', { name: /Como jogar/ }));
+    expect(onShowHelp).toHaveBeenCalledOnce();
     expect((getByLabelText('Qualquer peça') as HTMLInputElement).checked).toBe(true);
     fireEvent.click(getByLabelText('Peça vermelha'));
     expect(onRandomPieceChange).toHaveBeenCalledWith('red');
@@ -105,6 +114,39 @@ describe('<SettingsPanel />', () => {
     expect(onThemeChange).toHaveBeenCalledWith('light');
     expect(getByText('Botão aleatório.')).toBeTruthy();
     expect(getByText('Versão 0.2.0', { selector: '.setting__badge' })).toBeTruthy();
+  });
+});
+
+describe('<Onboarding />', () => {
+  it('avança e volta pelos passos, com botões e setas, e termina no último', () => {
+    const onFinish = vi.fn();
+    const { getByRole, getByText, queryByRole } = render(<Onboarding onFinish={onFinish} />);
+    const total = ONBOARDING_STEPS.length;
+    expect(getByText(`Passo 1 de ${total}`)).toBeTruthy();
+    expect((getByRole('button', { name: 'Voltar' }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(getByRole('button', { name: 'Próximo' }));
+    expect(getByRole('heading', { name: 'Arraste para encaixar' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    expect(getByText(`Passo 3 de ${total}`)).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'ArrowLeft' });
+    fireEvent.click(getByRole('button', { name: 'Voltar' }));
+    expect(getByText(`Passo 1 de ${total}`)).toBeTruthy();
+
+    for (let i = 1; i < total; i++) fireEvent.click(getByRole('button', { name: 'Próximo' }));
+    expect(getByText(`Passo ${total} de ${total}`)).toBeTruthy();
+    expect(queryByRole('button', { name: 'Próximo' })).toBeNull();
+    fireEvent.click(getByRole('button', { name: 'Jogar' }));
+    expect(onFinish).toHaveBeenCalledOnce();
+  });
+
+  it('cada passo tem uma ilustração', () => {
+    const { container, getByRole } = render(<Onboarding onFinish={vi.fn()} />);
+    for (const step of ONBOARDING_STEPS) {
+      expect(getByRole('heading', { name: step.title })).toBeTruthy();
+      expect(container.querySelector('.onboarding__art svg')).toBeTruthy();
+      fireEvent.keyDown(document, { key: 'ArrowRight' });
+    }
   });
 });
 

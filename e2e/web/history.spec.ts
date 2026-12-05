@@ -5,6 +5,10 @@ test('renders a completed game stored from an earlier session', async ({ page })
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem(
+      'iq-puzzle:onboarding',
+      JSON.stringify({ version: 1, data: { seenRevision: 1 } }),
+    );
+    localStorage.setItem(
       'iq-puzzle:history',
       JSON.stringify({
         version: 1,

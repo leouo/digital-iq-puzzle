@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HistoryEntry } from '../core/history';
 import { addHistoryEntry, loadHistory, MAX_HISTORY } from './history';
+import { hasSeenOnboarding, markOnboardingSeen, ONBOARDING_REVISION } from './onboarding';
 import { applyTheme, DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings';
 
 const entry = (id: string, completedAt: string): HistoryEntry => ({
@@ -72,5 +73,28 @@ describe('history', () => {
       addHistoryEntry(entry(String(i), new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString()));
     }
     expect(loadHistory()).toHaveLength(MAX_HISTORY);
+  });
+});
+
+describe('onboarding', () => {
+  it('não foi visto sem nada salvo e fica visto depois de marcar', () => {
+    expect(hasSeenOnboarding()).toBe(false);
+    markOnboardingSeen();
+    expect(hasSeenOnboarding()).toBe(true);
+  });
+
+  it('volta a aparecer quando a revisão salva é anterior à atual', () => {
+    localStorage.setItem(
+      'iq-puzzle:onboarding',
+      JSON.stringify({ version: 1, data: { seenRevision: ONBOARDING_REVISION - 1 } }),
+    );
+    expect(hasSeenOnboarding()).toBe(false);
+  });
+
+  it('tolera dados corrompidos', () => {
+    localStorage.setItem('iq-puzzle:onboarding', '{quebrado');
+    expect(hasSeenOnboarding()).toBe(false);
+    localStorage.setItem('iq-puzzle:onboarding', JSON.stringify({ version: 1, data: 'sim' }));
+    expect(hasSeenOnboarding()).toBe(false);
   });
 });

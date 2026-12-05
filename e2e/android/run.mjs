@@ -228,7 +228,14 @@ async function run() {
         rotation = nextRotation;
       }
       await page.goto(deviceURL);
-      await page.evaluate(() => localStorage.clear());
+      await page.evaluate(() => {
+        localStorage.clear();
+        // Sem o tutorial da primeira abertura por cima do jogo.
+        localStorage.setItem(
+          'iq-puzzle:onboarding',
+          JSON.stringify({ version: 1, data: { seenRevision: 1 } }),
+        );
+      });
       await page.reload();
       await page.locator('.tray .piece').first().waitFor();
       await new Promise((resolve) => setTimeout(resolve, 300));

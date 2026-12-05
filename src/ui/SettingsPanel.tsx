@@ -1,6 +1,7 @@
 import type { ChangelogRelease } from '../core/changelog';
 import { PIECE_IDS } from '../core/pieces';
 import type { RandomPieceChoice } from '../core/random';
+import { HelpIcon } from './icons';
 import { mix, PIECE_COLORS, PIECE_NAMES } from './palette';
 
 export type ThemeOption = 'system' | 'light' | 'dark';
@@ -11,6 +12,8 @@ type SettingsPanelProps = {
   onThemeChange: (theme: ThemeOption) => void;
   onRandomPieceChange: (piece: RandomPieceChoice) => void;
   releases: readonly ChangelogRelease[];
+  /** Abre o "Como jogar" (o mesmo tutorial da primeira abertura). */
+  onShowHelp: () => void;
 };
 
 const THEMES: { value: ThemeOption; label: string }[] = [
@@ -27,10 +30,19 @@ export function SettingsPanel({
   onThemeChange,
   onRandomPieceChange,
   releases,
+  onShowHelp,
 }: SettingsPanelProps) {
   const current = releases[0];
   return (
     <>
+      <button type="button" class="settings-help" onClick={onShowHelp}>
+        <HelpIcon />
+        <span>
+          <strong>Como jogar</strong>
+          <span class="muted">Rever os gestos e os botões das peças</span>
+        </span>
+      </button>
+
       <fieldset class="setting">
         <legend>Peça do botão aleatório</legend>
         <div class="swatches">
