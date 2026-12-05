@@ -1,13 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import {
-  DiceIcon,
-  FlipIcon,
-  HelpIcon,
-  HistoryIcon,
-  RotateIcon,
-  SettingsIcon,
-  TrashIcon,
-} from './icons';
+import { DiceIcon, FlipIcon, HistoryIcon, RotateIcon, SettingsIcon, TrashIcon } from './icons';
 
 type ControlsProps = {
   canClear: boolean;
@@ -19,8 +11,6 @@ type ControlsProps = {
   onRandom: () => void;
   onHistory: () => void;
   onSettings: () => void;
-  /** Abre o "Como jogar". */
-  onHelp: () => void;
 };
 
 function ControlButton({
@@ -64,7 +54,6 @@ export function Controls({
   onRandom,
   onHistory,
   onSettings,
-  onHelp,
 }: ControlsProps) {
   return (
     <nav class="controls" aria-label="Controles">
@@ -79,9 +68,6 @@ export function Controls({
       </ControlButton>
       <ControlButton label="Configurações" onClick={onSettings}>
         <SettingsIcon />
-      </ControlButton>
-      <ControlButton label="Como jogar" onClick={onHelp}>
-        <HelpIcon />
       </ControlButton>
       <hr class="controls__divider" />
       <ControlButton label="Girar peça" onClick={onRotate} disabled={!canTransform} primary>

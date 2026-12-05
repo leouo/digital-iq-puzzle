@@ -4,7 +4,7 @@ import { BOARD_COLS, BOARD_ROWS, type Cell } from '../core/board';
 import { EXAMPLE_SOLUTION, parseLayout } from '../core/layout';
 import type { PieceId } from '../core/pieces';
 import { Board } from './Board';
-import { DiceIcon, FlipIcon, HelpIcon, RotateIcon, SettingsIcon, TrashIcon } from './icons';
+import { DiceIcon, FlipIcon, RotateIcon, SettingsIcon } from './icons';
 import { holeFill, PieceShape } from './PieceShape';
 
 /*
@@ -35,16 +35,22 @@ const L_PIECE: { piece: PieceId; cells: Cell[] } = {
   ],
 };
 
-/** Peça fixa de exemplo (laranja, quadrada), centrada no mesmo ponto. */
-const LOCKED_PIECE: { piece: PieceId; cells: Cell[] } = {
+/** Peça laranja (quadrada) com o canto superior esquerdo na linha/coluna dadas. */
+const square = (row: number, col: number): { piece: PieceId; cells: Cell[] } => ({
   piece: 'orange',
   cells: [
-    { row: 1, col: 1 },
-    { row: 1, col: 2 },
-    { row: 2, col: 1 },
-    { row: 2, col: 2 },
+    { row, col },
+    { row, col: col + 1 },
+    { row: row + 1, col },
+    { row: row + 1, col: col + 1 },
   ],
-};
+});
+
+/** Dois sorteios do modo peça aleatória, mostrados um depois do outro. */
+const RANDOM_DRAWS = [square(0, 0), square(2, 3)];
+
+/** Centro da coluna de peças da cena, onde a peça espera antes de ser arrastada. */
+const TRAY_CENTER = { x: 18, y: 26 };
 
 const SOLUTION = parseLayout(EXAMPLE_SOLUTION);
 
@@ -93,9 +99,13 @@ function DragScene() {
           r={3.9}
         />
       ))}
+      {/* Fora: arrasto (posição e tamanho). Dentro: os toques na coluna que giram a peça. */}
       <g class="onb-drag__piece" style={PIVOT_STYLE}>
-        <Piece {...L_PIECE} />
+        <g class="onb-drag__spin" style={PIVOT_STYLE}>
+          <Piece {...L_PIECE} />
+        </g>
       </g>
+      <Finger class="onb-drag__tap" x={TRAY_CENTER.x} y={TRAY_CENTER.y} />
       <g class="onb-drag__finger">
         <Finger y={PIVOT.y + 6} />
       </g>
@@ -166,13 +176,24 @@ function PressScene() {
   );
 }
 
-function LockedScene() {
+/** Botão do dado na coluna da cena; a cada toque, a peça laranja fixa cai num lugar sorteado. */
+function RandomScene() {
+  const { x, y } = TRAY_CENTER;
   return (
     <Scene>
-      <g class="onb-locked__piece">
-        <Piece {...LOCKED_PIECE} locked />
+      <g class="onb-random__dice" style={{ transformOrigin: `${x}px ${y}px` }}>
+        <circle class="onb-random__button" cx={x} cy={y} r={9} />
+        <rect class="onb-random__face" x={x - 5} y={y - 5} width={10} height={10} rx={2.2} />
+        {[-2.6, 0, 2.6].map((d) => (
+          <circle key={d} class="onb-random__pip" cx={x + d} cy={y + d} r={0.9} />
+        ))}
       </g>
-      <Finger class="onb-locked__finger" />
+      {RANDOM_DRAWS.map((draw, i) => (
+        <g key={i} class={`onb-random__draw onb-random__draw--${i}`}>
+          <Piece {...draw} locked />
+        </g>
+      ))}
+      <Finger class="onb-random__finger" x={x} y={y} />
     </Scene>
   );
 }
@@ -202,12 +223,13 @@ export const ONBOARDING_STEPS: readonly Step[] = [
     ),
   },
   {
-    title: 'Arraste para encaixar',
+    title: 'Gire e arraste para encaixar',
     art: DragScene,
     body: (
       <p>
-        Arraste uma peça da coluna para o tabuleiro. Os buracos acendem onde ela vai cair: claros se
-        cabe, vermelhos se não cabe. Solte para encaixar.
+        Ainda na coluna, toque na peça para girá-la até a posição que você quer. Depois arraste para
+        o tabuleiro: os buracos acendem onde ela vai cair, claros se cabe e vermelhos se não cabe.
+        Solte para encaixar.
       </p>
     ),
   },
@@ -216,8 +238,8 @@ export const ONBOARDING_STEPS: readonly Step[] = [
     art: TapScene,
     body: (
       <p>
-        Um toque rápido numa peça gira 90° no sentido horário, na coluna ou no tabuleiro. A peça
-        tocada fica selecionada.
+        No tabuleiro também: um toque rápido gira a peça 90° no sentido horário, mantendo o lugar.
+        Se não houver espaço, ela treme. A peça tocada fica selecionada.
       </p>
     ),
   },
@@ -259,31 +281,28 @@ export const ONBOARDING_STEPS: readonly Step[] = [
     ),
   },
   {
-    title: 'Peça fixa e atalhos',
-    art: LockedScene,
+    title: 'Modo peça aleatória',
+    art: RandomScene,
     body: (
       <>
         <p>
+          Quer outro desafio? Toque em{' '}
           <Chip>
             <DiceIcon size={16} />
           </Chip>{' '}
-          começa com uma peça fixa, marcada com pinos: ela não sai do lugar, e sempre há solução a
-          partir dela.{' '}
-          <Chip>
-            <TrashIcon size={16} />
-          </Chip>{' '}
-          esvazia o tabuleiro.
+          para começar com uma peça já colocada num lugar sorteado. Ela fica fixa, marcada com
+          pinos, e sempre existe solução a partir dela.
+        </p>
+        <p>
+          Em Configurações você escolhe a peça sorteada: a laranja vem marcada, mas dá para trocar
+          ou deixar qualquer uma.
         </p>
         <p class="muted">
-          Para rever estas dicas, toque em{' '}
-          <Chip>
-            <HelpIcon size={16} />
-          </Chip>{' '}
-          ou abra{' '}
+          Para rever estas dicas, abra{' '}
           <Chip>
             <SettingsIcon size={16} />
           </Chip>{' '}
-          Configurações.
+          Configurações → Como jogar.
         </p>
       </>
     ),
@@ -291,23 +310,50 @@ export const ONBOARDING_STEPS: readonly Step[] = [
 ];
 
 /** Distância mínima (px) de um deslize horizontal para trocar de passo. */
-const SWIPE_PX = 40;
+const SWIPE_PX = 50;
+/** Deslize rápido (px/ms) troca de passo mesmo curto, a partir de `FLICK_MIN_PX`. */
+const FLICK_SPEED = 0.4;
+const FLICK_MIN_PX = 20;
+/** Movimento (px) até decidir se o gesto é horizontal (troca de passo) ou vertical (rolagem). */
+const DIRECTION_PX = 8;
+/** No primeiro e no último passo, o conteúdo resiste ao dedo (não há para onde ir). */
+const EDGE_RESISTANCE = 0.25;
 
 type OnboardingProps = {
   /** Fim do tutorial pelo botão do último passo. */
   onFinish: () => void;
 };
 
+type Swipe = {
+  pointerId: number;
+  x: number;
+  y: number;
+  dx: number;
+  time: number;
+  /** `null` enquanto o dedo ainda não andou o bastante para saber a direção. */
+  horizontal: boolean | null;
+};
+
 /**
  * "Como jogar": passos com uma ilustração animada de cada gesto. Troca de passo pelos botões,
- * pelas setas do teclado ou deslizando o dedo na ilustração. Renderizado dentro de `<Modal>`.
+ * pelas setas do teclado ou deslizando o dedo para os lados em qualquer ponto do passo (o
+ * conteúdo acompanha o dedo). Renderizado dentro de `<Modal>`.
  */
 export function Onboarding({ onFinish }: OnboardingProps) {
   const [index, setIndex] = useState(0);
-  const swipeStart = useRef<number | null>(null);
+  /** De que lado o passo atual entrou, para a animação de entrada. */
+  const [enter, setEnter] = useState<'next' | 'prev' | null>(null);
+  const swipe = useRef<Swipe | null>(null);
+  const slideRef = useRef<HTMLDivElement>(null);
   const last = ONBOARDING_STEPS.length - 1;
   const step = ONBOARDING_STEPS[index] ?? ONBOARDING_STEPS[0];
-  const go = (delta: number) => setIndex((i) => Math.min(last, Math.max(0, i + delta)));
+
+  const go = (delta: number) => {
+    const next = Math.min(last, Math.max(0, index + delta));
+    if (next === index) return;
+    setEnter(delta > 0 ? 'next' : 'prev');
+    setIndex(next);
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -318,27 +364,79 @@ export function Onboarding({ onFinish }: OnboardingProps) {
     return () => document.removeEventListener('keydown', onKey);
   });
 
+  /** Desloca o passo junto com o dedo; `null` volta ao lugar com uma transição curta. */
+  const follow = (dx: number | null) => {
+    const slide = slideRef.current;
+    if (!slide) return;
+    slide.style.transition = dx === null ? 'transform 0.2s ease-out' : 'none';
+    slide.style.transform = dx === null ? '' : `translateX(${dx}px)`;
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (!event.isPrimary || event.button > 0) return;
+    // Os botões de navegação têm o próprio toque.
+    if ((event.target as Element | null)?.closest?.('.onboarding__nav')) return;
+    swipe.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      dx: 0,
+      time: event.timeStamp,
+      horizontal: null,
+    };
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    const s = swipe.current;
+    if (!s || event.pointerId !== s.pointerId) return;
+    const dx = event.clientX - s.x;
+    const dy = event.clientY - s.y;
+    if (s.horizontal === null) {
+      if (Math.abs(dx) < DIRECTION_PX && Math.abs(dy) < DIRECTION_PX) return;
+      s.horizontal = Math.abs(dx) > Math.abs(dy);
+      if (!s.horizontal) {
+        swipe.current = null; // Rolagem vertical: fica com o navegador.
+        return;
+      }
+      (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+    }
+    s.dx = dx;
+    const atEdge = (dx > 0 && index === 0) || (dx < 0 && index === last);
+    follow(atEdge ? dx * EDGE_RESISTANCE : dx);
+  };
+
+  const onPointerEnd = (event: PointerEvent) => {
+    const s = swipe.current;
+    if (!s || event.pointerId !== s.pointerId) return;
+    swipe.current = null;
+    if (!s.horizontal) return;
+    const distance = Math.abs(s.dx);
+    const speed = distance / Math.max(1, event.timeStamp - s.time);
+    const delta = s.dx < 0 ? 1 : -1;
+    const target = index + delta;
+    const far = distance >= SWIPE_PX || (speed >= FLICK_SPEED && distance >= FLICK_MIN_PX);
+    if (event.type === 'pointerup' && far && target >= 0 && target <= last) go(delta);
+    else follow(null);
+  };
+
   if (!step) return null;
   const Art = step.art;
 
   return (
-    <div class="onboarding">
+    <div
+      class="onboarding"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+    >
       {/* `key` reinicia as animações ao trocar de passo. */}
-      <div key={index} class="onboarding__slide">
-        <div
-          class="onboarding__art"
-          aria-hidden="true"
-          onPointerDown={(event) => {
-            swipeStart.current = event.clientX;
-          }}
-          onPointerUp={(event) => {
-            const start = swipeStart.current;
-            swipeStart.current = null;
-            if (start === null) return;
-            const dx = event.clientX - start;
-            if (Math.abs(dx) >= SWIPE_PX) go(dx < 0 ? 1 : -1);
-          }}
-        >
+      <div
+        key={index}
+        ref={slideRef}
+        class={enter ? `onboarding__slide onboarding__slide--${enter}` : 'onboarding__slide'}
+      >
+        <div class="onboarding__art" aria-hidden="true">
           <Art />
         </div>
         <div class="onboarding__text" aria-live="polite">

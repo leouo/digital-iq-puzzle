@@ -6,6 +6,16 @@ então é escrito para quem joga: frases curtas, em pt-BR, sem detalhes técnico
 Cada merge na `main` gera uma versão nova ([SemVer](https://semver.org/lang/pt-BR/)).
 As regras para manter este arquivo estão no [`AGENTS.md`](AGENTS.md), seção "Changelog e versões".
 
+## [0.11.0] - 2026-12-05
+
+### Melhorias
+
+- O botão de peça aleatória agora usa a peça laranja por padrão. Dá para trocar em Configurações.
+- No tutorial, deslize o dedo para os lados em qualquer lugar da tela para passar ou voltar os passos.
+- O tutorial mostra que dá para girar a peça na coluna com toques antes de arrastá-la.
+- O último passo do tutorial apresenta o modo peça aleatória como outro jeito de começar a partida.
+- O tutorial agora fica só em Configurações → Como jogar, e os botões dos controles voltaram ao tamanho maior.
+
 ## [0.10.0] - 2026-12-04
 
 ### Novidades
