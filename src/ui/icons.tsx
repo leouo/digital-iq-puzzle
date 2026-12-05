@@ -83,6 +83,17 @@ export function FlipIcon(props: IconProps) {
   );
 }
 
+/** Ponto de interrogação num círculo: abre o "Como jogar". */
+export function HelpIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.6.3-1 .8-1 1.5v.7" />
+      <circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none" />
+    </Svg>
+  );
+}
+
 export function CloseIcon(props: IconProps) {
   return (
     <Svg {...props}>

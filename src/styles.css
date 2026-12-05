@@ -666,9 +666,441 @@ input {
   color: #fde68a;
 }
 
+/* ───────────── Como jogar (tutorial) ─────────────
+ * Passos com ilustração animada em cima e texto embaixo; com o celular deitado, lado a lado.
+ * As cenas são SVG (Onboarding.tsx). Sem animação, cada uma mostra o estado final do gesto.
+ */
+.settings-help {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 3.5rem;
+  margin: 0 0 1.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-help span {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.settings-help .muted {
+  font-size: 0.8125rem;
+}
+
+.onboarding {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  /* Espaço para a navegação fixa no rodapé não cobrir o fim do texto. */
+  padding-bottom: calc(var(--onb-nav-h) + env(safe-area-inset-bottom));
+  --onb-nav-h: 4.5rem;
+}
+
+.onboarding__slide {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  animation: modal-in 0.2s ease-out;
+}
+
+.onboarding__art {
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  /* O deslize horizontal troca de passo; a rolagem vertical continua com a página. */
+  touch-action: pan-y;
+}
+
+.onb-scene,
+.onboarding__art .board {
+  width: 100%;
+  max-height: 38dvh;
+}
+
+.onboarding__text h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.onboarding__text p {
+  margin: 0 0 0.5rem;
+  line-height: 1.5;
+}
+
+.onboarding__count {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/*
+ * Navegação fixa no rodapé da tela, sempre no mesmo lugar ao trocar de passo. Alinhada à
+ * largura do conteúdo do modal (40rem, centralizado).
+ */
+.onboarding__nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem max(1.25rem, env(safe-area-inset-right), calc((100% - 40rem) / 2))
+    max(0.75rem, env(safe-area-inset-bottom))
+    max(1.25rem, env(safe-area-inset-left), calc((100% - 40rem) / 2));
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.onboarding__nav .pill-button {
+  min-width: 6.5rem;
+}
+
+.onboarding__nav :disabled {
+  visibility: hidden;
+}
+
+.onboarding__dots {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.onboarding__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--border);
+  transition: background-color 0.2s;
+}
+
+.onboarding__dot.is-current {
+  background: var(--fg);
+}
+
+/* Ícone de botão no meio do texto. */
+.onb-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--fg);
+  vertical-align: middle;
+}
+
+.onb-chip--primary {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.onb-scene__tray {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 0.4;
+  stroke-dasharray: 1.5 1.5;
+}
+
+.onb-scene__board {
+  fill: var(--board);
+  stroke: var(--board-rim);
+  stroke-width: 0.6;
+}
+
+.onb-scene .piece {
+  cursor: default;
+}
+
+/* Dedo: círculo translúcido, como a marca de toque de uma gravação de tela. */
+.onb-finger {
+  fill: rgb(255 255 255 / 0.35);
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 0.6;
+}
+
+/* Arrastar: a peça sai da coluna, menor, e encaixa no tabuleiro; os buracos acendem antes. */
+.onb-drag__piece {
+  animation: onb-drag-piece 4s ease-in-out infinite;
+}
+
+.onb-drag__finger {
+  animation: onb-drag-finger 4s ease-in-out infinite;
+}
+
+.onb-drag__preview {
+  opacity: 0;
+  animation: onb-drag-preview 4s ease-in-out infinite;
+}
+
+@keyframes onb-drag-piece {
+  0% {
+    opacity: 0;
+    transform: translate(-45px, 0) scale(0.6);
+  }
+  6%,
+  15% {
+    opacity: 1;
+    transform: translate(-45px, 0) scale(0.6);
+  }
+  55% {
+    transform: translate(0, -3px) scale(0.82);
+  }
+  62%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes onb-drag-finger {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translate(-45px, 0);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-45px, 0);
+  }
+  55% {
+    opacity: 1;
+    transform: none;
+  }
+  68%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes onb-drag-preview {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  48%,
+  60% {
+    opacity: 1;
+  }
+  64%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Tocar: a cada toque, a peça gira 90° no sentido horário. */
+.onb-tap__piece {
+  animation: onb-tap-piece 4.8s ease-in-out infinite;
+}
+
+.onb-tap__finger {
+  opacity: 0;
+  animation: onb-tap-finger 1.2s ease-out infinite;
+}
+
+/* Um toque a cada quarto do ciclo (o dedo pisca a cada 1,2 s), logo seguido do giro. */
+@keyframes onb-tap-piece {
+  0%,
+  1% {
+    transform: rotate(0deg);
+  }
+  7%,
+  26% {
+    transform: rotate(90deg);
+  }
+  32%,
+  51% {
+    transform: rotate(180deg);
+  }
+  57%,
+  76% {
+    transform: rotate(270deg);
+  }
+  82%,
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes onb-tap-finger {
+  0% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Dois dedos: um segura, o outro torce; no fim a peça assenta no ângulo reto. */
+.onb-twist__piece,
+.onb-twist__orbit {
+  animation: onb-twist 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes onb-twist {
+  0%,
+  15% {
+    transform: rotate(0deg);
+  }
+  70% {
+    transform: rotate(78deg);
+  }
+  85%,
+  100% {
+    transform: rotate(90deg);
+  }
+}
+
+/* Espelhar: a peça vira do avesso em volta do eixo tracejado. */
+.onb-flip__axis {
+  stroke: rgb(255 255 255 / 0.4);
+  stroke-width: 0.5;
+  stroke-dasharray: 1.5 1.5;
+}
+
+.onb-flip__piece {
+  animation: onb-flip 3.2s ease-in-out infinite;
+}
+
+@keyframes onb-flip {
+  0%,
+  25% {
+    transform: scaleX(1);
+  }
+  40%,
+  75% {
+    transform: scaleX(-1);
+  }
+  90%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+/* Segurar: o anel enche, a peça afunda e, ao soltar, volta para a coluna. */
+.onb-press__ring {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.9);
+  stroke-width: 0.8;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: onb-press-ring 4s linear infinite;
+}
+
+.onb-press__finger {
+  opacity: 0;
+  animation: onb-press-finger 4s ease-in-out infinite;
+}
+
+.onb-press__piece {
+  animation: onb-press-piece 4s ease-in-out infinite;
+}
+
+@keyframes onb-press-ring {
+  0%,
+  12% {
+    stroke-dashoffset: 100;
+  }
+  40%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes onb-press-finger {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  45% {
+    opacity: 1;
+  }
+  52%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes onb-press-piece {
+  0%,
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  40%,
+  48% {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+  68%,
+  90% {
+    opacity: 1;
+    transform: translate(-45px, 0) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-45px, 0) scale(0.6);
+  }
+}
+
+/* Peça fixa: tocar só faz ela tremer. */
+.onb-locked__piece {
+  animation: onb-locked 2s ease-in-out infinite;
+}
+
+.onb-locked__finger {
+  opacity: 0;
+  animation: onb-tap-finger 2s ease-out infinite;
+}
+
+@keyframes onb-locked {
+  0%,
+  6%,
+  26%,
+  100% {
+    transform: none;
+  }
+  10%,
+  18% {
+    transform: translateX(-1.2px);
+  }
+  14%,
+  22% {
+    transform: translateX(1.2px);
+  }
+}
+
 /* ───────────── Foco visível (teclado) ───────────── */
 .control:focus-visible:not(:disabled),
 .icon-button:focus-visible,
+.settings-help:focus-visible,
+.pill-button:focus-visible,
 .swatch:has(input:focus-visible),
 .segmented__option:has(input:focus-visible) {
   outline: 2px solid var(--accent);
@@ -718,8 +1150,14 @@ input {
     transform: translate(-50%, -50%) rotate(90deg);
   }
 
+  /* Sete botões numa linha: o tamanho acompanha a largura da tela (limite de 3rem). */
+  .app {
+    --control-size: min(3rem, calc((100vw - 2 * var(--pad) - 3rem) / 7));
+  }
+
   .controls {
     flex-direction: row;
+    gap: 0.375rem;
   }
 
   .controls__divider {
@@ -763,14 +1201,59 @@ input {
     --control-size: 2.75rem;
   }
 
+  /* Sete botões numa coluna: o tamanho acompanha a altura da tela (limite de 2.75rem). */
+  .app {
+    --control-size: min(2.75rem, calc((100dvh - 2 * var(--pad) - 3rem) / 7));
+  }
+
   .controls {
-    gap: 0.4rem;
+    gap: 0.375rem;
+  }
+
+  /* Tutorial com pouca altura: ilustração e texto lado a lado. */
+  .onboarding__slide {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .onboarding__art {
+    flex: 1 1 55%;
+  }
+
+  .onboarding__text {
+    flex: 1 1 45%;
+  }
+
+  .onboarding {
+    gap: 0.5rem;
+    --onb-nav-h: 4rem;
+  }
+
+  .onboarding__nav {
+    padding-top: 0.5rem;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .onb-scene,
+  .onboarding__art .board {
+    max-height: 48dvh;
+  }
+
+  .onboarding__text h3 {
+    font-size: 1.0625rem;
+  }
+
+  .onboarding__text p {
+    font-size: 0.875rem;
+    line-height: 1.4;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .modal,
   .completion,
+  .onboarding__slide,
+  .onboarding__art *,
   .piece--shake,
   .piece--pressing {
     animation: none;

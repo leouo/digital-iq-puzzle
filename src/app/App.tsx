@@ -19,15 +19,17 @@ import { DebugPanel } from '../ui/DebugPanel';
 import { GameArea } from '../ui/GameArea';
 import { HistoryPanel } from '../ui/HistoryPanel';
 import { Modal } from '../ui/Modal';
+import { Onboarding } from '../ui/Onboarding';
 import { SharedDefs } from '../ui/PieceShape';
 import { SettingsPanel } from '../ui/SettingsPanel';
 import { addHistoryEntry, loadHistory } from './history';
+import { hasSeenOnboarding, markOnboardingSeen } from './onboarding';
 import { applyTheme, loadSettings, type Settings, saveSettings } from './settings';
 
 const RELEASES = parseChangelog(changelogMarkdown);
 
 /** Tela aberta por cima do jogo (modal em tela cheia), se houver. */
-type OpenScreen = 'settings' | 'history' | null;
+type OpenScreen = 'settings' | 'history' | 'onboarding' | null;
 
 /** Vibração curta de confirmação (Android; o iOS não suporta e ignora). */
 const haptic = () => navigator.vibrate?.(8);
@@ -39,7 +41,10 @@ export function App() {
   const [shake, setShake] = useState<PieceId | null>(null);
   const [showCompletion, setShowCompletion] = useState(false);
   const [settings, setSettings] = useState<Settings>(loadSettings);
-  const [openScreen, setOpenScreen] = useState<OpenScreen>(null);
+  // Na primeira abertura (ou depois de uma revisão do tutorial), o "Como jogar" abre sozinho.
+  const [openScreen, setOpenScreen] = useState<OpenScreen>(() =>
+    hasSeenOnboarding() ? null : 'onboarding',
+  );
   const history = useMemo(() => (openScreen === 'history' ? loadHistory() : []), [openScreen]);
   const recorded = useRef<number | null>(null);
 
@@ -66,6 +71,11 @@ export function App() {
 
   const updateSettings = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }));
   const closeScreen = useCallback(() => setOpenScreen(null), []);
+  // Fechar o tutorial de qualquer jeito (×, Esc ou "Jogar") conta como visto.
+  const closeOnboarding = useCallback(() => {
+    markOnboardingSeen();
+    setOpenScreen(null);
+  }, []);
 
   const startGame = (next: GameState) => {
     setGame(next);
@@ -125,6 +135,7 @@ export function App() {
           onRandom={() => startGame(newGame(randomStart(settings.randomPiece, Math.random)))}
           onHistory={() => setOpenScreen('history')}
           onSettings={() => setOpenScreen('settings')}
+          onHelp={() => setOpenScreen('onboarding')}
         />
         {showCompletion && game.completedAt !== null && (
           <CompletionCard
@@ -144,12 +155,18 @@ export function App() {
             onThemeChange={(theme) => updateSettings({ theme })}
             onRandomPieceChange={(randomPiece) => updateSettings({ randomPiece })}
             releases={RELEASES}
+            onShowHelp={() => setOpenScreen('onboarding')}
           />
         </Modal>
       )}
       {openScreen === 'history' && (
         <Modal title="Histórico" onClose={closeScreen}>
           <HistoryPanel entries={history} />
+        </Modal>
+      )}
+      {openScreen === 'onboarding' && (
+        <Modal title="Como jogar" onClose={closeOnboarding}>
+          <Onboarding onFinish={closeOnboarding} />
         </Modal>
       )}
     </>

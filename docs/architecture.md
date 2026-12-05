@@ -47,12 +47,14 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 | `ui/Modal.tsx`                     | Tela modal em tela cheia (base de configurações, histórico e futuras telas)      |
 | `ui/SettingsPanel.tsx`             | Peça do aleatório, tema e novidades                                              |
 | `ui/HistoryPanel.tsx`              | Lista de partidas concluídas, cada uma com a miniatura do tabuleiro e os dados   |
+| `ui/Onboarding.tsx`                | "Como jogar": passos com ilustrações animadas (SVG + CSS `onb-*`) dos gestos     |
 | `ui/svgFrame.ts`                   | Conversão tela ↔ coordenadas do SVG, considerando giros CSS (celular em pé)      |
 | `ui/DebugPanel.tsx`, `debugLog.ts` | Painel de diagnóstico de gestos (`?debug` na URL)                                |
 | `app/App.tsx`                      | Estado da tela: partida, peça selecionada, tela aberta, gravação no histórico    |
 | `app/storage.ts`                   | Único acesso ao `localStorage`, com versão e leitura tolerante                   |
 | `app/settings.ts`                  | Configurações persistidas e aplicação do tema                                    |
 | `app/history.ts`                   | Histórico de partidas persistido                                                 |
+| `app/onboarding.ts`                | Se o tutorial já foi visto (e em qual revisão)                                   |
 | `app/blockBrowserGestures.ts`      | Bloqueio de gestos do navegador                                                  |
 
 ## Layout da tela
@@ -76,6 +78,8 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 - Enquanto um modal está aberto, o `<main>` do jogo recebe `inert`: nada por trás dele recebe foco
   ou é lido por leitores de tela. Novas telas devem seguir o mesmo padrão: um valor a mais em
   `OpenScreen` (`App.tsx`) renderizado dentro de `<Modal>`.
+- O tutorial (`onboarding`) é a única tela que abre sozinha: na montagem do `App`, se
+  `hasSeenOnboarding()` for falso. Fechá-lo chama `markOnboardingSeen()`.
 
 ## Arrastar e soltar
 
@@ -190,10 +194,11 @@ Tudo fica no `localStorage`, acessado só por `src/app/storage.ts`. Cada chave g
 armazenamento bloqueado resultam no valor padrão, já que o iOS pode limpar o armazenamento de
 PWAs pouco usados.
 
-| Chave                | Versão | Conteúdo                                                                    |
-| -------------------- | ------ | --------------------------------------------------------------------------- |
-| `iq-puzzle:settings` | 1      | `theme` (`system`, `light` ou `dark`) e `randomPiece` (`random` ou um id)   |
-| `iq-puzzle:history`  | 1      | Lista de `HistoryEntry` (`core/history.ts`), até 200, mais recente primeiro |
+| Chave                  | Versão | Conteúdo                                                                    |
+| ---------------------- | ------ | --------------------------------------------------------------------------- |
+| `iq-puzzle:settings`   | 1      | `theme` (`system`, `light` ou `dark`) e `randomPiece` (`random` ou um id)   |
+| `iq-puzzle:history`    | 1      | Lista de `HistoryEntry` (`core/history.ts`), até 200, mais recente primeiro |
+| `iq-puzzle:onboarding` | 1      | `seenRevision`: última revisão do tutorial vista (`ONBOARDING_REVISION`)    |
 
 Ao mudar o formato de uma chave, incremente a versão e escreva a migração (ou aceite descartar os
 dados antigos, registrando isso no changelog).

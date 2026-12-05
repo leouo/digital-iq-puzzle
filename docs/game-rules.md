@@ -114,12 +114,29 @@ JJKKKKIIILL
 | Peça aleatória | Nova partida: tudo volta para a coluna e uma peça fixa é colocada numa posição sorteada. |
 | Histórico      | Abre a lista de tabuleiros concluídos.                                                   |
 | Configurações  | Abre as configurações e as novidades da versão.                                          |
+| Como jogar     | Abre o tutorial com os gestos e os botões (seção **Como jogar**).                        |
 | Girar peça     | Gira 90° a peça selecionada. Desabilitado sem seleção ou com a peça fixa selecionada.    |
 | Espelhar peça  | Espelha a peça selecionada. Mesmas condições do botão Girar.                             |
 
 Girar e espelhar ficam por último, separados por um traço e com as cores invertidas (fundo claro no
 tema escuro e vice-versa), por serem os controles usados o tempo todo. Os ícones mostram uma peça em L
 fazendo o movimento.
+
+- Com 7 botões, eles encolhem para caber na linha (em pé) ou na coluna (deitado), até 3rem.
+
+### Como jogar
+
+- Tutorial em 7 passos, cada um com uma ilustração animada do gesto: objetivo, arrastar, tocar para
+  girar, dois dedos, espelhar (botões), devolver para a coluna (toque longo ou arrastar para fora) e
+  peça fixa com atalhos (`ui/Onboarding.tsx`).
+- Abre sozinho na primeira vez que o jogo é aberto. Fechar de qualquer jeito (×, Esc ou "Jogar")
+  conta como visto, e isso fica salvo no aparelho. Se o iOS apagar os dados, ele aparece de novo.
+- Quando o tutorial ganhar algo importante (ex.: um gesto novo), incremente `ONBOARDING_REVISION`
+  (`app/onboarding.ts`): quem já tinha visto a revisão anterior vê o tutorial de novo.
+- Para rever: botão **Como jogar** nos controles ou o item **Como jogar** no topo de Configurações.
+- Troca de passo pelos botões Voltar/Próximo, pelas setas do teclado ou deslizando na ilustração.
+- Com movimento reduzido no aparelho, as ilustrações ficam paradas.
+- Ao mudar um gesto ou botão, atualize também o passo correspondente do tutorial.
 
 ### Peça aleatória
 
@@ -129,6 +146,7 @@ fazendo o movimento.
 
 ### Configurações
 
+- **Como jogar:** reabre o tutorial.
 - **Peça do botão aleatório:** qualquer peça ou uma das 12.
 - **Tema:** Automático (segue o aparelho), Claro ou Escuro. O tabuleiro é sempre preto.
 - **Novidades:** versão atual e histórico de versões (`CHANGELOG.md`).

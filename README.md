@@ -31,7 +31,7 @@ para testar o comportamento de PWA.
 ### Testes E2E e CI
 
 ```bash
-pnpm test:e2e:web            # Chromium: navegação, configurações, histórico e uso offline
+pnpm test:e2e:web            # Chromium: tutorial, navegação, configurações, histórico e uso offline
 pnpm test:e2e:android:smoke  # emulador: navegação, mover, girar, espelhar, dois dedos
 pnpm test:e2e:android:full   # mais gestos, em retrato e paisagem
 ```
@@ -41,7 +41,8 @@ instale o Android SDK e inicie um emulador com Chrome (imagem Google Play). Se h
 `ANDROID_SERIAL`. O executor inicia o preview de produção, abre o jogo no Chrome do emulador e
 usa o protocolo de depuração do Chrome para toques simultâneos. Os vídeos e resultados ficam em
 `artifacts/e2e/android/` e não entram no Git. O teste web salva traces e capturas de falhas em
-`test-results/`.
+`test-results/`. As suítes que começam no jogo marcam o tutorial "Como jogar" como visto
+(`iq-puzzle:onboarding`); só `onboarding.spec.ts` testa a primeira abertura.
 
 O workflow `ci.yml` roda `pnpm check`, E2E web e o smoke Android em cada PR e push na `main`.
 O workflow `android-full.yml` roda a bateria Android completa diariamente e também pode ser

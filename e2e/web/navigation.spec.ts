@@ -2,7 +2,14 @@ import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    // Começa no jogo: o tutorial da primeira abertura tem a própria suíte (onboarding.spec.ts).
+    localStorage.setItem(
+      'iq-puzzle:onboarding',
+      JSON.stringify({ version: 1, data: { seenRevision: 1 } }),
+    );
+  });
   await page.reload();
 });
 
