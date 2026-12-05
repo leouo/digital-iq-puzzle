@@ -31,7 +31,7 @@ para testar o comportamento de PWA.
 ### Testes E2E e CI
 
 ```bash
-pnpm test:e2e:web            # Chromium: tutorial, navegação, configurações, histórico e uso offline
+pnpm test:e2e:web            # Chromium: tutorial, navegação, configurações, histórico, vibração e uso offline
 pnpm test:e2e:android:smoke  # emulador: navegação, mover, girar, espelhar, dois dedos
 pnpm test:e2e:android:full   # mais gestos, em retrato e paisagem
 ```
@@ -52,8 +52,9 @@ verificações obrigatórias na proteção da branch `main`. Não há hook `pre-
 
 ## Stack
 
-Vite · TypeScript · Preact · SVG · vite-plugin-pwa · Vitest · Biome · GitHub Actions/Pages.
-Os motivos de cada escolha estão em [`docs/adr/0001-stack.md`](docs/adr/0001-stack.md).
+Vite · TypeScript · Preact · SVG · vite-plugin-pwa · @use-gesture · web-haptics · Vitest · Biome ·
+GitHub Actions/Pages.
+Os motivos de cada escolha estão em [`docs/adr/`](docs/adr/).
 
 ## Estrutura
 

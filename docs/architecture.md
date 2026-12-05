@@ -27,35 +27,36 @@ Com o `core` isolado, as regras são testadas sem navegador e a UI pode ser troc
 
 ### Módulos
 
-| Módulo                             | Conteúdo                                                                         |
-| ---------------------------------- | -------------------------------------------------------------------------------- |
-| `core/board.ts`                    | Dimensões e seções do tabuleiro                                                  |
-| `core/pieces.ts`                   | Formas das peças, orientações (girar/espelhar), comparação de formas             |
-| `core/layout.ts`                   | Peças posicionadas (`Placement`) e layouts em texto                              |
-| `core/solver.ts`                   | Solver de encaixe exato e lista de posições possíveis de cada peça               |
-| `core/random.ts`                   | Gerador com semente, embaralhamento e início aleatório (`randomStart`)           |
-| `core/game.ts`                     | Estado da partida e ações (colocar, mover, devolver, girar, espelhar, conclusão) |
-| `core/history.ts`                  | Formato de uma partida concluída e formatação de tempo                           |
-| `core/changelog.ts`                | Leitura do `CHANGELOG.md` para a tela de novidades                               |
-| `ui/Board.tsx`, `ui/palette.ts`    | Tabuleiro em SVG (com prévia de encaixe) e cores das peças                       |
-| `ui/PieceShape.tsx`                | Desenho de uma peça e gradientes compartilhados (`SharedDefs`)                   |
-| `ui/geometry.ts`                   | Medidas do tabuleiro e das peças (unidades do SVG)                               |
-| `ui/GameArea.tsx`                  | Coluna de peças + tabuleiro, com arrastar e soltar (Pointer Events)              |
-| `ui/Tray.tsx`                      | Coluna de peças: distribuição fixa em 2 colunas e lugares reservados             |
-| `ui/CompletionCard.tsx`            | Aviso de tabuleiro completo                                                      |
-| `ui/Controls.tsx`                  | Coluna de botões: ações gerais e, por último, girar/espelhar a peça selecionada  |
-| `ui/Modal.tsx`                     | Tela modal em tela cheia (base de configurações, histórico e futuras telas)      |
-| `ui/SettingsPanel.tsx`             | Peça do aleatório, tema e novidades                                              |
-| `ui/HistoryPanel.tsx`              | Lista de partidas concluídas, cada uma com a miniatura do tabuleiro e os dados   |
-| `ui/Onboarding.tsx`                | "Como jogar": passos com ilustrações animadas (SVG + CSS `onb-*`) dos gestos     |
-| `ui/svgFrame.ts`                   | Conversão tela ↔ coordenadas do SVG, considerando giros CSS (celular em pé)      |
-| `ui/DebugPanel.tsx`, `debugLog.ts` | Painel de diagnóstico de gestos (`?debug` na URL)                                |
-| `app/App.tsx`                      | Estado da tela: partida, peça selecionada, tela aberta, gravação no histórico    |
-| `app/storage.ts`                   | Único acesso ao `localStorage`, com versão e leitura tolerante                   |
-| `app/settings.ts`                  | Configurações persistidas e aplicação do tema                                    |
-| `app/history.ts`                   | Histórico de partidas persistido                                                 |
-| `app/onboarding.ts`                | Se o tutorial já foi visto (e em qual revisão)                                   |
-| `app/blockBrowserGestures.ts`      | Bloqueio de gestos do navegador                                                  |
+| Módulo                             | Conteúdo                                                                          |
+| ---------------------------------- | --------------------------------------------------------------------------------- |
+| `core/board.ts`                    | Dimensões e seções do tabuleiro                                                   |
+| `core/pieces.ts`                   | Formas das peças, orientações (girar/espelhar), comparação de formas              |
+| `core/layout.ts`                   | Peças posicionadas (`Placement`) e layouts em texto                               |
+| `core/solver.ts`                   | Solver de encaixe exato e lista de posições possíveis de cada peça                |
+| `core/random.ts`                   | Gerador com semente, embaralhamento e início aleatório (`randomStart`)            |
+| `core/game.ts`                     | Estado da partida e ações (colocar, mover, devolver, girar, espelhar, conclusão)  |
+| `core/history.ts`                  | Formato de uma partida concluída e formatação de tempo                            |
+| `core/changelog.ts`                | Leitura do `CHANGELOG.md` para a tela de novidades                                |
+| `ui/Board.tsx`, `ui/palette.ts`    | Tabuleiro em SVG (com prévia de encaixe) e cores das peças                        |
+| `ui/PieceShape.tsx`                | Desenho de uma peça e gradientes compartilhados (`SharedDefs`)                    |
+| `ui/geometry.ts`                   | Medidas do tabuleiro e das peças (unidades do SVG)                                |
+| `ui/GameArea.tsx`                  | Coluna de peças + tabuleiro, com arrastar e soltar (Pointer Events)               |
+| `ui/Tray.tsx`                      | Coluna de peças: distribuição fixa em 2 colunas e lugares reservados              |
+| `ui/CompletionCard.tsx`            | Aviso de tabuleiro completo                                                       |
+| `ui/Controls.tsx`                  | Coluna de botões: ações gerais e, por último, girar/espelhar a peça selecionada   |
+| `ui/Modal.tsx`                     | Tela modal em tela cheia (base de configurações, histórico e futuras telas)       |
+| `ui/SettingsPanel.tsx`             | Peça do aleatório, tema e novidades                                               |
+| `ui/HistoryPanel.tsx`              | Lista de partidas concluídas, cada uma com a miniatura do tabuleiro e os dados    |
+| `ui/Onboarding.tsx`                | "Como jogar": passos com ilustrações animadas (SVG + CSS `onb-*`) dos gestos      |
+| `ui/svgFrame.ts`                   | Conversão tela ↔ coordenadas do SVG, considerando giros CSS (celular em pé)       |
+| `ui/DebugPanel.tsx`, `debugLog.ts` | Painel de diagnóstico de gestos (`?debug` na URL)                                 |
+| `app/App.tsx`                      | Estado da tela: partida, peça selecionada, tela aberta, gravação no histórico     |
+| `app/storage.ts`                   | Único acesso ao `localStorage`, com versão e leitura tolerante                    |
+| `app/settings.ts`                  | Configurações persistidas e aplicação do tema                                     |
+| `app/history.ts`                   | Histórico de partidas persistido                                                  |
+| `app/onboarding.ts`                | Se o tutorial já foi visto (e em qual revisão)                                    |
+| `app/haptics.ts`                   | Resposta tátil (`web-haptics`, ADR 0005): momentos, presets e vibração dos botões |
+| `app/blockBrowserGestures.ts`      | Bloqueio de gestos do navegador                                                   |
 
 ## Layout da tela
 
@@ -194,11 +195,11 @@ Tudo fica no `localStorage`, acessado só por `src/app/storage.ts`. Cada chave g
 armazenamento bloqueado resultam no valor padrão, já que o iOS pode limpar o armazenamento de
 PWAs pouco usados.
 
-| Chave                  | Versão | Conteúdo                                                                                   |
-| ---------------------- | ------ | ------------------------------------------------------------------------------------------ |
-| `iq-puzzle:settings`   | 1      | `theme` (`system`, `light` ou `dark`) e `randomPiece` (`random` ou um id; padrão `orange`) |
-| `iq-puzzle:history`    | 1      | Lista de `HistoryEntry` (`core/history.ts`), até 200, mais recente primeiro                |
-| `iq-puzzle:onboarding` | 1      | `seenRevision`: última revisão do tutorial vista (`ONBOARDING_REVISION`)                   |
+| Chave                  | Versão | Conteúdo                                                                                                                                                  |
+| ---------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `iq-puzzle:settings`   | 1      | `theme` (`system`, `light` ou `dark`) e `randomPiece` (`random` ou um id; padrão `orange`) e `haptics` (padrão `true`; ausente em dados antigos = `true`) |
+| `iq-puzzle:history`    | 1      | Lista de `HistoryEntry` (`core/history.ts`), até 200, mais recente primeiro                                                                               |
+| `iq-puzzle:onboarding` | 1      | `seenRevision`: última revisão do tutorial vista (`ONBOARDING_REVISION`)                                                                                  |
 
 Ao mudar o formato de uma chave, incremente a versão e escreva a migração (ou aceite descartar os
 dados antigos, registrando isso no changelog).

@@ -9,10 +9,16 @@ export type Settings = {
   theme: Theme;
   /** Peça colocada pelo botão "Aleatório": uma específica ou qualquer uma. */
   randomPiece: RandomPieceChoice;
+  /** Resposta tátil (vibração) em botões, encaixe e prévia de encaixe. */
+  haptics: boolean;
 };
 
-/** Por padrão, o botão aleatório usa a peça laranja (quadrada). */
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', randomPiece: 'orange' };
+/** Por padrão, o botão aleatório usa a peça laranja (quadrada) e a resposta tátil fica ligada. */
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'system',
+  randomPiece: 'orange',
+  haptics: true,
+};
 
 const KEY = 'iq-puzzle:settings';
 const VERSION = 1;
@@ -32,6 +38,8 @@ export function loadSettings(): Settings {
     randomPiece: PIECE_CHOICES.includes(stored?.randomPiece as string)
       ? (stored?.randomPiece as RandomPieceChoice)
       : DEFAULT_SETTINGS.randomPiece,
+    // Campo novo na mesma versão: dados antigos, sem ele, ficam com o padrão (ligada).
+    haptics: typeof stored?.haptics === 'boolean' ? stored.haptics : DEFAULT_SETTINGS.haptics,
   };
 }
 

@@ -30,6 +30,11 @@ type GameAreaProps = {
   onTap: (piece: PieceId) => void;
   /** Toque numa peça travada (para feedback). */
   onLockedTap?: (piece: PieceId) => void;
+  /**
+   * Durante o arrasto (ou o giro de dois dedos), a peça passou a caber numa posição nova: os
+   * buracos acendem em claro. Chamado uma vez por posição (para a resposta tátil).
+   */
+  onPreviewFits?: () => void;
 };
 
 /** Distância (px) que o dedo precisa andar para um toque virar arrasto. */
@@ -162,6 +167,7 @@ export function GameArea({
   onRemove,
   onTap,
   onLockedTap,
+  onPreviewFits,
 }: GameAreaProps) {
   const boardRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -441,6 +447,17 @@ export function GameArea({
   const preview: DropPreview | null = target
     ? { cells: poseCells(active?.piece ?? 'red', target.pose), valid: target.valid }
     : null;
+
+  // Posição nova onde a peça cabe: avisa uma vez (resposta tátil), mesmo que o dedo siga mexendo.
+  const fitsKey =
+    preview?.valid && active
+      ? `${active.piece}:${preview.cells.map(({ row, col }) => `${row},${col}`).join(';')}`
+      : null;
+  const lastFitsKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (fitsKey !== null && fitsKey !== lastFitsKey.current) onPreviewFits?.();
+    lastFitsKey.current = fitsKey;
+  }, [fitsKey, onPreviewFits]);
   const trayPieces = PIECE_IDS.filter((id) => !game.poses[id]).map((piece) => ({
     piece,
     orientation: game.trayOrientation[piece],

@@ -32,7 +32,7 @@ describe('<App />', () => {
   });
 
   it('usa a peça escolhida nas configurações', () => {
-    saveSettings({ theme: 'system', randomPiece: 'purple' });
+    saveSettings({ theme: 'system', randomPiece: 'purple', haptics: true });
     const { container, getByLabelText } = render(<App />);
     fireEvent.click(getByLabelText('Peça aleatória'));
     expect(container.querySelector('.board .piece')?.getAttribute('data-piece')).toBe('purple');

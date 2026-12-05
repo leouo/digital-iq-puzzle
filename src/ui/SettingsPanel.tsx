@@ -11,6 +11,9 @@ type SettingsPanelProps = {
   randomPiece: RandomPieceChoice;
   onThemeChange: (theme: ThemeOption) => void;
   onRandomPieceChange: (piece: RandomPieceChoice) => void;
+  /** Resposta tátil (vibração) ligada. */
+  haptics: boolean;
+  onHapticsChange: (enabled: boolean) => void;
   releases: readonly ChangelogRelease[];
   /** Abre o "Como jogar" (o mesmo tutorial da primeira abertura). */
   onShowHelp: () => void;
@@ -29,6 +32,8 @@ export function SettingsPanel({
   randomPiece,
   onThemeChange,
   onRandomPieceChange,
+  haptics,
+  onHapticsChange,
   releases,
   onShowHelp,
 }: SettingsPanelProps) {
@@ -97,6 +102,31 @@ export function SettingsPanel({
             </label>
           ))}
         </div>
+      </fieldset>
+
+      <fieldset class="setting">
+        <legend>Resposta tátil</legend>
+        <div class="segmented">
+          {[
+            { value: true, label: 'Ligada' },
+            { value: false, label: 'Desligada' },
+          ].map(({ value, label }) => (
+            <label key={label} class="segmented__option">
+              <input
+                type="radio"
+                name="haptics"
+                class="visually-hidden"
+                checked={haptics === value}
+                onChange={() => onHapticsChange(value)}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+        <p class="setting__hint muted">
+          Vibra ao tocar nos botões, ao encaixar uma peça e quando ela cabe onde você está
+          arrastando.
+        </p>
       </fieldset>
 
       <section class="setting" aria-labelledby="changelog-title">
