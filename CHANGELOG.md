@@ -6,6 +6,13 @@ então é escrito para quem joga: frases curtas, em pt-BR, sem detalhes técnico
 Cada merge na `main` gera uma versão nova ([SemVer](https://semver.org/lang/pt-BR/)).
 As regras para manter este arquivo estão no [`AGENTS.md`](AGENTS.md), seção "Changelog e versões".
 
+## [0.12.0] - 2026-12-05
+
+### Novidades
+
+- Resposta tátil: o celular vibra de leve ao tocar nos botões, ao encaixar uma peça e quando a peça que você arrasta passa a caber no tabuleiro. Por enquanto funciona no Android; no iPhone ainda não vibra.
+- Dá para desligar a vibração em Configurações → Resposta tátil.
+
 ## [0.11.0] - 2026-12-05
 
 ### Melhorias

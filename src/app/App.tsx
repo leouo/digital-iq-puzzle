@@ -22,6 +22,7 @@ import { Modal } from '../ui/Modal';
 import { Onboarding } from '../ui/Onboarding';
 import { SharedDefs } from '../ui/PieceShape';
 import { SettingsPanel } from '../ui/SettingsPanel';
+import { installTapHaptics, playHaptic, setHapticsEnabled } from './haptics';
 import { addHistoryEntry, loadHistory } from './history';
 import { hasSeenOnboarding, markOnboardingSeen } from './onboarding';
 import { applyTheme, loadSettings, type Settings, saveSettings } from './settings';
@@ -30,9 +31,6 @@ const RELEASES = parseChangelog(changelogMarkdown);
 
 /** Tela aberta por cima do jogo (modal em tela cheia), se houver. */
 type OpenScreen = 'settings' | 'history' | 'onboarding' | null;
-
-/** Vibração curta de confirmação (Android; o iOS não suporta e ignora). */
-const haptic = () => navigator.vibrate?.(8);
 
 export function App() {
   // O tabuleiro abre vazio, com todas as peças na coluna à esquerda.
@@ -50,8 +48,12 @@ export function App() {
 
   useEffect(() => {
     applyTheme(settings.theme);
+    setHapticsEnabled(settings.haptics);
     saveSettings(settings);
   }, [settings]);
+
+  // Vibração ao tocar em qualquer botão (jogo, histórico, configurações e tutorial).
+  useEffect(() => installTapHaptics(), []);
 
   // Tabuleiro completo: registra no histórico (uma vez por partida) e mostra o aviso.
   useEffect(() => {
@@ -111,12 +113,12 @@ export function App() {
           shake={shake}
           onPlace={(piece: PieceId, pose: Pose) => {
             const next = placePiece(game, piece, pose, Date.now());
-            if (next !== game) haptic();
+            if (next !== game) playHaptic('place');
             setGame(next);
             setSelected(piece);
           }}
           onRemove={(piece) => {
-            haptic();
+            playHaptic('remove');
             setGame(removePiece(game, piece));
             setSelected(piece);
           }}
@@ -125,6 +127,7 @@ export function App() {
             transform(piece, rotatePiece);
           }}
           onLockedTap={flashShake}
+          onPreviewFits={() => playHaptic('preview')}
         />
         <Controls
           canTransform={canTransform}
@@ -153,6 +156,15 @@ export function App() {
             randomPiece={settings.randomPiece}
             onThemeChange={(theme) => updateSettings({ theme })}
             onRandomPieceChange={(randomPiece) => updateSettings({ randomPiece })}
+            haptics={settings.haptics}
+            onHapticsChange={(haptics) => {
+              // Ao religar, o próprio toque já vibra, confirmando que voltou.
+              if (haptics) {
+                setHapticsEnabled(true);
+                playHaptic('tap');
+              }
+              updateSettings({ haptics });
+            }}
             releases={RELEASES}
             onShowHelp={() => setOpenScreen('onboarding')}
           />

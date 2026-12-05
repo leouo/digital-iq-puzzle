@@ -38,6 +38,7 @@ function setup(game: GameState = newGame()) {
     onPlace: vi.fn(),
     onRemove: vi.fn(),
     onTap: vi.fn(),
+    onPreviewFits: vi.fn(),
   };
   const utils = render(<GameArea game={game} selected={null} shake={null} {...handlers} />);
   const trayPiece = (id: string) =>
@@ -71,6 +72,19 @@ describe('<GameArea />', () => {
     fireEvent.pointerUp(window, pointer(80, 80));
     expect(onPlace).toHaveBeenCalledWith('orange', { orientation: 0, row: 0, col: 0 });
     expect(container.querySelector('.floating-piece')).toBeNull();
+  });
+
+  it('avisa uma vez por posição nova onde a peça cabe (resposta tátil)', () => {
+    const game = placePiece(newGame(), 'lime', { orientation: 0, row: 0, col: 0 }, 0);
+    const { trayPiece, onPreviewFits } = setup(game);
+    fireEvent.pointerDown(trayPiece('orange'), pointer(20, 720));
+    fireEvent.pointerMove(window, pointer(80, 280)); // linhas 2-3: cabe
+    fireEvent.pointerMove(window, pointer(90, 285)); // mesma posição: não repete
+    expect(onPreviewFits).toHaveBeenCalledTimes(1);
+    fireEvent.pointerMove(window, pointer(180, 280)); // posição nova que cabe
+    expect(onPreviewFits).toHaveBeenCalledTimes(2);
+    fireEvent.pointerMove(window, pointer(80, 80)); // em cima da peça verde: não cabe
+    expect(onPreviewFits).toHaveBeenCalledTimes(2);
   });
 
   it('não coloca onde não cabe', () => {

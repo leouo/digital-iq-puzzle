@@ -82,7 +82,7 @@ JJKKKKIIILL
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Arrastar da coluna para o tabuleiro      | A peça cresce para um pouco menos (82%) que o tamanho no tabuleiro e segue o dedo, flutuando um pouco acima dele. Menor, ela deixa ver os buracos em volta; ao soltar, encaixa no tamanho real.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Durante o arrasto                        | Os buracos onde ela cairia acendem: claros se cabe, vermelhos se não cabe.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Soltar onde cabe                         | A peça encaixa na posição mais próxima da grade (vibração curta no Android). Se essa posição não couber por pouco, ela encaixa na posição vizinha que couber.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Soltar onde cabe                         | A peça encaixa na posição mais próxima da grade (com vibração, veja **Resposta tátil**). Se essa posição não couber por pouco, ela encaixa na posição vizinha que couber.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Soltar onde não cabe, sobre o tabuleiro  | Nada muda: a peça volta para onde estava.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Arrastar uma peça do tabuleiro           | Move a peça; soltar fora do tabuleiro a devolve para a coluna de peças.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Segurar uma peça encaixada (toque longo) | Depois de ~0,45 s parada, a peça afunda; ao **soltar** o dedo, ela volta para a coluna de peças. Só vale para peça encaixada e parada: se o dedo se mover (arrasto) ou um segundo dedo tocar (giro), o toque longo é cancelado. Não vale para a peça fixa.                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -151,10 +151,30 @@ fazendo o movimento.
 - A posição sorteada **sempre** permite completar o tabuleiro com as peças restantes (verificado
   pelo solver).
 
+### Resposta tátil
+
+Vibração curta (`app/haptics.ts`, biblioteca `web-haptics`), em iOS 18+ e Android:
+
+| Momento                                                           | Pulso |
+| ----------------------------------------------------------------- | ----- |
+| Tocar em qualquer botão ou opção (jogo, histórico, configurações) | 20 ms |
+| Peça encaixada no tabuleiro                                       | 40 ms |
+| Peça devolvida para a coluna                                      | 20 ms |
+| Durante o arrasto ou giro, a peça passa a caber numa posição nova | 15 ms |
+
+- Cada vibração é um pulso contínuo com intensidade máxima. Os presets da biblioteca com
+  intensidade menor não vibram no Android (viram pulsos de 2 a 6 ms, curtos demais para o motor).
+- No iOS, cada pulso vira um "clique" tátil do sistema. Exige iOS 18 ou mais novo e "Tato do
+  Sistema" ligado em Ajustes → Sons e Tato.
+- Com `?debug` na URL, o painel de diagnóstico mostra cada vibração pedida.
+- A prévia vibra uma vez por posição: mexer o dedo sem mudar a posição não repete.
+- Desligada em Configurações, nada vibra. Ao religar, o próprio toque vibra como confirmação.
+
 ### Configurações
 
 - **Como jogar:** reabre o tutorial.
 - **Peça do botão aleatório:** qualquer peça ou uma das 12 (padrão: laranja).
+- **Resposta tátil:** Ligada (padrão) ou Desligada.
 - **Tema:** Automático (segue o aparelho), Claro ou Escuro. O tabuleiro é sempre preto.
 - **Novidades:** versão atual e histórico de versões (`CHANGELOG.md`).
 - As configurações ficam salvas no aparelho.

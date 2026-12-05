@@ -20,8 +20,16 @@ describe('settings', () => {
   });
 
   it('salva e lê de volta', () => {
-    saveSettings({ theme: 'light', randomPiece: 'red' });
-    expect(loadSettings()).toEqual({ theme: 'light', randomPiece: 'red' });
+    saveSettings({ theme: 'light', randomPiece: 'red', haptics: false });
+    expect(loadSettings()).toEqual({ theme: 'light', randomPiece: 'red', haptics: false });
+  });
+
+  it('liga a resposta tátil em configurações salvas antes dela existir', () => {
+    localStorage.setItem(
+      'iq-puzzle:settings',
+      JSON.stringify({ version: 1, data: { theme: 'dark', randomPiece: 'red' } }),
+    );
+    expect(loadSettings()).toEqual({ theme: 'dark', randomPiece: 'red', haptics: true });
   });
 
   it('corrige campos inválidos e tolera JSON corrompido', () => {
@@ -29,7 +37,7 @@ describe('settings', () => {
       'iq-puzzle:settings',
       JSON.stringify({ version: 1, data: { theme: 'neon', randomPiece: 'red' } }),
     );
-    expect(loadSettings()).toEqual({ theme: 'system', randomPiece: 'red' });
+    expect(loadSettings()).toEqual({ theme: 'system', randomPiece: 'red', haptics: true });
     localStorage.setItem('iq-puzzle:settings', '{quebrado');
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
   });

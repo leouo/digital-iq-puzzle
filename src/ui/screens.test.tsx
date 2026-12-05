@@ -87,9 +87,10 @@ describe('<SettingsPanel />', () => {
     },
   ];
 
-  it('altera peça e tema, e mostra a versão e as novidades', () => {
+  it('altera peça, tema e resposta tátil, e mostra a versão e as novidades', () => {
     const onThemeChange = vi.fn();
     const onRandomPieceChange = vi.fn();
+    const onHapticsChange = vi.fn();
     const onShowHelp = vi.fn();
     const { getByLabelText, getByRole, getByText } = render(
       <SettingsPanel
@@ -97,6 +98,8 @@ describe('<SettingsPanel />', () => {
         randomPiece="random"
         onThemeChange={onThemeChange}
         onRandomPieceChange={onRandomPieceChange}
+        haptics
+        onHapticsChange={onHapticsChange}
         releases={releases}
         onShowHelp={onShowHelp}
       />,
@@ -108,6 +111,9 @@ describe('<SettingsPanel />', () => {
     expect(onRandomPieceChange).toHaveBeenCalledWith('red');
     fireEvent.click(getByLabelText('Claro'));
     expect(onThemeChange).toHaveBeenCalledWith('light');
+    expect((getByLabelText('Ligada') as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(getByLabelText('Desligada'));
+    expect(onHapticsChange).toHaveBeenCalledWith(false);
     expect(getByText('Botão aleatório.')).toBeTruthy();
     expect(getByText('Versão 0.2.0', { selector: '.setting__badge' })).toBeTruthy();
   });
