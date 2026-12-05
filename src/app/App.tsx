@@ -135,7 +135,6 @@ export function App() {
           onRandom={() => startGame(newGame(randomStart(settings.randomPiece, Math.random)))}
           onHistory={() => setOpenScreen('history')}
           onSettings={() => setOpenScreen('settings')}
-          onHelp={() => setOpenScreen('onboarding')}
         />
         {showCompletion && game.completedAt !== null && (
           <CompletionCard

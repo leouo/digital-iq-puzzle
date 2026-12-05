@@ -16,7 +16,6 @@ describe('<Controls />', () => {
     onRandom: vi.fn(),
     onHistory: vi.fn(),
     onSettings: vi.fn(),
-    onHelp: vi.fn(),
   });
 
   it('dispara as ações e desabilita o que não se aplica', () => {
@@ -28,9 +27,7 @@ describe('<Controls />', () => {
     fireEvent.click(getByLabelText('Peça aleatória'));
     fireEvent.click(getByLabelText('Histórico'));
     fireEvent.click(getByLabelText('Configurações'));
-    fireEvent.click(getByLabelText('Como jogar'));
     expect(h.onRandom).toHaveBeenCalledOnce();
-    expect(h.onHelp).toHaveBeenCalledOnce();
     expect(h.onHistory).toHaveBeenCalledOnce();
     expect(h.onSettings).toHaveBeenCalledOnce();
   });
@@ -43,7 +40,6 @@ describe('<Controls />', () => {
       'Peça aleatória',
       'Histórico',
       'Configurações',
-      'Como jogar',
       'Girar peça',
       'Espelhar peça',
     ]);
@@ -126,7 +122,7 @@ describe('<Onboarding />', () => {
     expect((getByRole('button', { name: 'Voltar' }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(getByRole('button', { name: 'Próximo' }));
-    expect(getByRole('heading', { name: 'Arraste para encaixar' })).toBeTruthy();
+    expect(getByRole('heading', { name: 'Gire e arraste para encaixar' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     expect(getByText(`Passo 3 de ${total}`)).toBeTruthy();
     fireEvent.keyDown(document, { key: 'ArrowLeft' });
@@ -138,6 +134,28 @@ describe('<Onboarding />', () => {
     expect(queryByRole('button', { name: 'Próximo' })).toBeNull();
     fireEvent.click(getByRole('button', { name: 'Jogar' }));
     expect(onFinish).toHaveBeenCalledOnce();
+  });
+
+  it('troca de passo deslizando o dedo para os lados, mas não com toque curto ou rolagem', () => {
+    const { container, getByText } = render(<Onboarding onFinish={vi.fn()} />);
+    const area = container.querySelector('.onboarding') as HTMLElement;
+    const total = ONBOARDING_STEPS.length;
+    const drag = (from: [number, number], to: [number, number]) => {
+      const base = { pointerId: 1, isPrimary: true, button: 0 };
+      fireEvent.pointerDown(area, { ...base, clientX: from[0], clientY: from[1] });
+      fireEvent.pointerMove(area, { ...base, clientX: to[0], clientY: to[1] });
+      fireEvent.pointerUp(area, { ...base, clientX: to[0], clientY: to[1] });
+    };
+
+    drag([300, 200], [150, 205]); // para a esquerda: próximo
+    expect(getByText(`Passo 2 de ${total}`)).toBeTruthy();
+    drag([100, 200], [260, 190]); // para a direita: anterior
+    expect(getByText(`Passo 1 de ${total}`)).toBeTruthy();
+    drag([100, 200], [260, 190]); // já no primeiro: não sai do lugar
+    expect(getByText(`Passo 1 de ${total}`)).toBeTruthy();
+    drag([300, 200], [295, 200]); // toque curto
+    drag([300, 100], [260, 400]); // rolagem vertical
+    expect(getByText(`Passo 1 de ${total}`)).toBeTruthy();
   });
 
   it('cada passo tem uma ilustração', () => {

@@ -25,6 +25,12 @@ describe('<App />', () => {
     expect(pieces()).toHaveLength(0);
   });
 
+  it('usa a peça laranja no aleatório por padrão', () => {
+    const { container, getByLabelText } = render(<App />);
+    fireEvent.click(getByLabelText('Peça aleatória'));
+    expect(container.querySelector('.board .piece')?.getAttribute('data-piece')).toBe('orange');
+  });
+
   it('usa a peça escolhida nas configurações', () => {
     saveSettings({ theme: 'system', randomPiece: 'purple' });
     const { container, getByLabelText } = render(<App />);
@@ -65,12 +71,9 @@ describe('<App />', () => {
     expect(again.queryByRole('dialog')).toBeNull();
   });
 
-  it('reabre o "Como jogar" pelos controles e pelas configurações', () => {
-    const { getByLabelText, getByRole } = render(<App />);
-    fireEvent.click(getByLabelText('Como jogar'));
-    expect(getByRole('dialog', { name: 'Como jogar' })).toBeTruthy();
-    fireEvent.click(getByLabelText('Fechar'));
-
+  it('reabre o "Como jogar" pelas configurações, sem botão nos controles', () => {
+    const { getByLabelText, getByRole, queryByLabelText } = render(<App />);
+    expect(queryByLabelText('Como jogar')).toBeNull();
     fireEvent.click(getByLabelText('Configurações'));
     const settings = getByRole('dialog', { name: 'Configurações' });
     fireEvent.click(within(settings).getByRole('button', { name: /Como jogar/ }));

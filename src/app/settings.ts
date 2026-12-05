@@ -11,7 +11,8 @@ export type Settings = {
   randomPiece: RandomPieceChoice;
 };
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', randomPiece: 'random' };
+/** Por padrão, o botão aleatório usa a peça laranja (quadrada). */
+export const DEFAULT_SETTINGS: Settings = { theme: 'system', randomPiece: 'orange' };
 
 const KEY = 'iq-puzzle:settings';
 const VERSION = 1;

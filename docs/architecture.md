@@ -194,11 +194,11 @@ Tudo fica no `localStorage`, acessado só por `src/app/storage.ts`. Cada chave g
 armazenamento bloqueado resultam no valor padrão, já que o iOS pode limpar o armazenamento de
 PWAs pouco usados.
 
-| Chave                  | Versão | Conteúdo                                                                    |
-| ---------------------- | ------ | --------------------------------------------------------------------------- |
-| `iq-puzzle:settings`   | 1      | `theme` (`system`, `light` ou `dark`) e `randomPiece` (`random` ou um id)   |
-| `iq-puzzle:history`    | 1      | Lista de `HistoryEntry` (`core/history.ts`), até 200, mais recente primeiro |
-| `iq-puzzle:onboarding` | 1      | `seenRevision`: última revisão do tutorial vista (`ONBOARDING_REVISION`)    |
+| Chave                  | Versão | Conteúdo                                                                                   |
+| ---------------------- | ------ | ------------------------------------------------------------------------------------------ |
+| `iq-puzzle:settings`   | 1      | `theme` (`system`, `light` ou `dark`) e `randomPiece` (`random` ou um id; padrão `orange`) |
+| `iq-puzzle:history`    | 1      | Lista de `HistoryEntry` (`core/history.ts`), até 200, mais recente primeiro                |
+| `iq-puzzle:onboarding` | 1      | `seenRevision`: última revisão do tutorial vista (`ONBOARDING_REVISION`)                   |
 
 Ao mudar o formato de uma chave, incremente a versão e escreva a migração (ou aceite descartar os
 dados antigos, registrando isso no changelog).
