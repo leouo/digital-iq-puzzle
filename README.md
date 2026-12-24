@@ -45,8 +45,8 @@ usa o protocolo de depuração do Chrome para toques simultâneos. Os vídeos e 
 (`iq-puzzle:onboarding`); só `onboarding.spec.ts` testa a primeira abertura.
 
 O workflow `ci.yml` roda `pnpm check`, E2E web e o smoke Android em cada PR e push na `main`.
-O workflow `android-full.yml` roda a bateria Android completa diariamente e também pode ser
-iniciado manualmente. Para impedir o merge quando um teste falhar, marque os jobs do PR como
+O workflow `android-full.yml` roda a bateria Android completa e só é iniciado manualmente, em
+**Actions → Android E2E full → Run workflow**. Para impedir o merge quando um teste falhar, marque os jobs do PR como
 verificações obrigatórias na proteção da branch `main`. Não há hook `pre-push` obrigatório; rode
 `pnpm check` localmente antes de enviar a branch.
 

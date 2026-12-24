@@ -1,6 +1,6 @@
 # ADR 0004: Testes E2E no navegador e no Android
 
-- **Status:** aceito
+- **Status:** aceito (execução diária da bateria Android completa substituída por 0006)
 - **Data:** 2026-11-29
 
 ## Contexto
